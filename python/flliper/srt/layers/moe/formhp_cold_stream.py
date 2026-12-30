@@ -2478,7 +2478,7 @@ class GpuStreamColdWave:
         # formhp-coldh2d-1031: a second call on a layer of the running ring round is a SIDE CALL (its own buffers + copy stream);
         # it must not move ``_last_T`` either (a failed peer's share comes with T - s0 rows: the next layers' prefetch predicted
         # the split of the wrong T)
-        side = self.side_call and self._ring is not None and self._main_layer == int(layer)
+        side = self.side_call and self._main_layer == int(layer)      # (.. or of a layer in which this card streams nothing of its own, :meth:`no_share`)
         rows = self._rows(slots, len(experts), T, layer) if rows is None else [int(r) for r in rows]
         if not side:
             self._last_T = T
@@ -2674,6 +2674,19 @@ class GpuStreamColdWave:
             if ccs is not None and not use_ring and win is None:
                 cur.wait_stream(ccs)  # no per-call (or side) buffer is freed while its copy may still run
         return out
+
+    def no_share(self, layer: int, T: int) -> None:
+        """The window of ``layer`` with all ``T`` rows of the pass, in which this card streams nothing: its main call does not come. What still comes for the layer has the rows of a part of the window (experts fetched after
+        all for one range of it, a failed partner's share) and is a side call like any other. Taken for the main call it moved ``_last_T``, and the split of the next layers was made for the part's rows: an expert the
+        pass had left to the processor there was computed by nobody (a prompt of 4 882 rows, two rows wrong in two layers)."""
+        if not self.side_call or not self.prefetch or int(T) < self.stream_all_min:
+            return
+        if self._ring is not None and self._main_layer is not None and int(layer) < self._main_layer:
+            self.stats["round_resets"] = self.stats.get("round_resets", 0) + 1      # (a new round began without end_round, as in a main call)
+            self.end_round()
+        self._main_layer, self._last_T = int(layer), int(T)
+        if self._ring is not None:
+            self._pump_layer = int(layer)
 
     # -- formhp-pffp4-1026: the host card's fused FP4 waves --------------------------------------------------------
     def _fused_begin(self, layer: int, h: torch.Tensor, experts: Sequence[Any], rows: Sequence[int], sg_all: torch.Tensor,

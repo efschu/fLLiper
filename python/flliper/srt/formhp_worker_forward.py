@@ -1986,6 +1986,8 @@ class FormhpHostRuntime:
                 _cold_rows = self._split_rows(layer, T)   # qwen-1224: read already, by the CPU split
             # nemochonk-1222: a layer without experts in host RAM has no cold share -- the stream returned zeros for it, added in every window
             has_cold = ram and not (_cold_rows is not None and len(_cold_rows) == 0)
+            if not has_cold and hasattr(self.cold_stream, "no_share"):
+                self.cold_stream.no_share(layer, T)      # (whoever comes to the stream for this layer now has the rows of a part of the window)
 
             def cold_share(as_block: bool) -> Any:
                 """This card's cold share of the window: its partial, or (``as_block``) the block its own tier call takes in; None = there is none."""

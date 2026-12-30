@@ -152,7 +152,7 @@ def test_host_peer_cold_splits_only_the_kept_rows_and_dropped_rows_have_no_owner
     host1 = pc.assign(1, 8, None, arena, T, stream=True, n_cold=-1)
     assert pred1 == host1
     assert pc.round["idle_skipped"] == 0  # dropped live rows are not idle rows
-    assert pc.dropped_of(0, T + 1) == []
+    assert pc.dropped_of(0, T + 1) == drop and pc.dropped_of(0, 8) == []  # asked for another width: what no card has is the processor's, never silently none; a window by the routes leaves nothing out
     line = hy.end_round(1, T)
     assert line == "" or "FORMHP-PFHYB" in line
 

@@ -1482,9 +1482,9 @@ class HostPeerCold:
         self.round = {**{n: 0 for n in names}, "lookups_host": 0, "idle_skipped": 0}
         self.last: Dict[int, Dict[int, List[int]]] = {}
         #: the rates table of the running round (frozen at its layer 0: a stream-all split is then a pure function of (layer, T),
-        #: so the host's prefetch of layer + 1 and that layer's assignment agree); layer -> (T, split) predicted for the prefetch
+        #: so the host's prefetch of layer + 1 and that layer's assignment agree); (layer, T) -> the split
         self._tab: Optional[np.ndarray] = None
-        self._predicted: Dict[int, Tuple[int, Dict[int, List[int]]]] = {}
+        self._predicted: Dict[Tuple[int, int], Dict[int, List[int]]] = {}
         #: formhp-prefill3-1026: ``live_rows(layer)`` -> the CPU rows holding a CPU-tier expert now (the tier map's host mirror); a
         #: stream-all window splits only those (a standby row of a host-resident expert has no lookup). None = every row.
         self.live_rows: Optional[Callable[[int], Sequence[int]]] = None
@@ -1517,8 +1517,9 @@ class HostPeerCold:
         #: formhp-prefill-1027 FORMHP-PFHYB (``formhp_pfhyb.HybridColdSet``; None = off): a stream-all window streams only the
         #: live cold rows worth their uplink bytes; the dropped rows' routed lookups run on the CPU engine (the host's window)
         self.hyb: Optional[Any] = None
-        #: layer -> (T, rows dropped from the stream-all split) of the running round
-        self._dropped: Dict[int, Tuple[int, List[int]]] = {}
+        #: (layer, T) -> the rows the stream-all split of the running round left out. By T as well: whoever asked for a layer with the rows of a part of the window (a range's, a failed partner's) wrote over what the
+        #: pass had left to the processor there, and nobody computed it
+        self._dropped: Dict[Tuple[int, int], List[int]] = {}
         self._hyb_noted: set = set()
         #: formhp-einecode LA12g A2: the board cards (1 + seat) that take NO cold rows -- the seats whose prefill requests are compact (set by formhp_construct.attach_peer_cold)
         self.no_cold_cards: frozenset = frozenset()
@@ -1805,9 +1806,10 @@ class HostPeerCold:
     def _predict_split(self, layer: int, n_rows: int, T: int) -> Dict[int, List[int]]:
         """The stream-all split of ``layer`` for ``T`` rows, computed once per round (rates frozen at layer 0, live rows fixed
         within a round): the host's prefetch, the pre-assignment of layer + 1 and that layer's own assignment all read it."""
-        got = self._predicted.get(layer)
-        if got is not None and got[0] == int(T):
-            return got[1]
+        key = (int(layer), int(T))
+        got = self._predicted.get(key)
+        if got is not None:
+            return got
         rows = self._all_rows(layer, n_rows)
         if self.hyb is not None and self._hyb_on:
             # formhp-prefill-1027: only the rows worth their uplink bytes are split over the cards (FORMHP-PFHYB)
@@ -1815,19 +1817,26 @@ class HostPeerCold:
             rows, dropped, pred = self.hyb.select(layer, rows, T)
             split = self._split(layer, rows, None, T)
             dropped = self._far_beside(layer, split, dropped, T)
-            self._dropped[layer] = (int(T), dropped)
+            self._dropped[key] = dropped
             if layer not in self._hyb_noted:
                 self._hyb_noted.add(layer)
                 self.hyb.note_window(live, live - len(dropped), len(dropped), pred)
         else:
             split = self._split(layer, rows, None, T)
-        self._predicted[layer] = (int(T), split)
+        self._predicted[key] = split
         return split
 
     def dropped_of(self, layer: int, T: int) -> List[int]:
-        """formhp-prefill-1027: the live cold rows of ``layer`` the stream-all split of a ``T``-row window left to the CPU."""
-        got = self._dropped.get(int(layer))
-        return list(got[1]) if (got is not None and got[0] == int(T)) else []
+        """formhp-prefill-1027: the live cold rows of ``layer`` the stream-all split of a ``T``-row window left to the CPU. A streamed window is never told "none" because the layer was split for another number of rows alone
+        (its sums would lack them): what no card has been given is the processor's then, and the log says so."""
+        at, T = int(layer), int(T)
+        got = self._dropped.get((at, T))
+        if got is None and T >= self.stream_all_min and at in self.last and any(la == at for la, _t in self._dropped):
+            dealt = {int(r) for rows in self.last[at].values() for r in rows}
+            got = [r for r in self._all_rows(at, len(self.arenas[at]) if self.arenas is not None else int(self.share.R)) if r not in dealt]
+            logger.error("%s layer %d was split for %s rows and the window has %d: somebody asked with the rows of a part of it. The %d experts no card was given go to the processor", MARK, at,
+                         sorted(t for la, t in self._dropped if la == at), T, len(got))
+        return list(got or ())
 
     def _split_stream_all(self, layer: int, n_rows: int, T: int) -> Dict[int, List[int]]:
         return self._predict_split(layer, n_rows, T)
