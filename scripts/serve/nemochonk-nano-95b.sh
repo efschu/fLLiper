@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Serves NemoChonk-Nano-95B-A7B (Mistral's own weights: MXFP4 experts, MXFP8 dense layers) on one RTX 5090 and two RTX 3080 20 GB.
+# Serves NemoChonk-Nano-95B-A7B (Mistral's MXFP4 experts as they are, its 16-bit dense layers rounded to MXFP8) on one RTX 5090 and two RTX 3080 20 GB.
 #
 #   MODEL_DIR=... scripts/serve/nemochonk-nano-95b.sh prepare        once: writes the experts in the cards' own form beside the checkpoint
 #   MODEL_DIR=... DATA_DIR=... scripts/serve/nemochonk-nano-95b.sh   start

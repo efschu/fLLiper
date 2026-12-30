@@ -81,7 +81,8 @@
 
 * Qwen3.8-27B: DFlash2 draft, W8 by default. `27b-nvfp4` uses the NVFP4 DFlash2 draft; the W8 draft
   is selectable with `FLLIPER_DRAFT` (trade-off in the [known issues](KNOWN_ISSUES.md)).
-* Qwen3.8-Flash-Next: DFlash2 draft, too. The other models bring their own
+* Qwen3.8-Flash-Next: DFlash2 draft, too. The other models bring their own,
+  Mistral 5 Flash 422B with the drafter's experts from another package
   ([which](models.md#mixture-of-experts-models-without-a-profile)).
 
 ### Dynamic prefill chunks (27B)

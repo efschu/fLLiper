@@ -162,7 +162,7 @@ Nano does not use the V100 cards.
 
 | | Qwen3.8-Flash-Next | Mistral 5 Nano 95B | Mistral 5 Flash 422B |
 |---|---|---|---|
-| Weights | NVFP4 experts, 16-bit dense layers | MXFP4 experts, MXFP8 dense layers | EXL3 3.0 bpw |
+| Weights | NVFP4 experts, 16-bit dense layers | MXFP4 experts, MXFP8 dense layers ([rounded by the server](models.md#weights)) | EXL3 3.0 bpw |
 | Draft | DFlash2 | MTP | MTP |
 | KV cache / recurrent state | INT8 / FP32 | INT8 / FP32 | INT8 / FP32 |
 | Sessions at the same time | up to 8 | up to 8 | up to 2 |

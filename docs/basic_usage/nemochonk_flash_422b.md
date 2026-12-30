@@ -1,7 +1,7 @@
 # NemoChonk-Flash-422B-A24B
 
-A mixture of experts with 422 billion weights on one RTX 5090 (32 GB), two RTX 3080 (20 GB), two Tesla V100 (16 GB) and a processor with 128 GB of memory. The model stays as its publishers packed it: EXL3 at 3.0 bits, nothing is
-quantized again. The context is 1 048 576 tokens; keys and values lie in host memory, long conversations also on disk.
+A mixture of experts with 422 billion weights on one RTX 5090 (32 GB), two RTX 3080 (20 GB), two Tesla V100 (16 GB) and a processor with 128 GB of memory. The model stays as its publishers packed it, EXL3 at 3.0 bits,
+but for the drafter: its experts come from another package (step 3 under Weights), and eight of its matrices, in 16 bits in the checkpoint, are rounded to MXFP8 by the server while it loads. The drafter only proposes words, the model decides on each of them. The context is 1 048 576 tokens; keys and values lie in host memory, long conversations also on disk.
 
 These settings are for exactly these cards. Other cards need another split and are not supported yet.
 

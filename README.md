@@ -26,7 +26,8 @@ memory and speed. The cards exchange data directly over PCIe, without NVLink.
 Decode and prefill in tokens/s. Follow-up is the time to the first token of a short question after a
 long prompt. Flash-Next is shown writing code, reasoning and prose. DeepSeek is shown writing code and
 prose; its first answer after a start takes up to about 3 seconds longer. Mistral 5 Flash speeds up within a
-topic; shown are the first, second and third question.
+topic; shown are the first, second and third question. The dense layers of Mistral 5 Nano are in 16 bits in
+its checkpoint, and the server [rounds them](docs/flliper/models.md#weights) while it loads.
 
 Measured in December 2026, the 27B in INT8 in September, on one PC: RTX 5090 (400 W), RTX 3080 20 GB (230 W), Tesla
 V100 16 GB (250 W), Ryzen 9 5950X, 128 GB RAM. [More figures](docs/flliper/performance.md)

@@ -367,11 +367,26 @@ Paths without a leading directory of their own are below python/flliper/.
   test/registered/unit/pdflip/fixtures/planer_1006/checkpoints/
     - Qwen3.8-27B (INT8 build) and its DFlash2 draft: Apache License 2.0
       (a LICENSE file in the first, and the license field of the README
-      front matter in the second).
+      front matter in the second). The INT8 build is
+      https://huggingface.co/lokeshe09/Qwen3.8-27B-INT8, changed by us: the
+      three large projections of each recurrent layer and the token embedding
+      are in INT8 too, so its config.json, its index and its file headers
+      differ.
     - Qwen3.8-Flash-Next (the INT4, GGUF and MTP builds): Qwen Community
       License 1.0 (the LICENSE file in the fixture directory of the INT4
       build). This license is not the Apache License; its conditions apply to
       those files.
+  test/registered/unit/pdflip/fixtures/model_dirs_1539/
+    - the same INT8 build of Qwen3.8-27B and the same draft: Apache License 2.0.
+  test/registered/unit/pdflip/fixtures/profil_s3_1003/
+    - the config.json of that INT8 build and a list of its tensors: Apache
+      License 2.0.
+    - the config.json of an INT4 build of Qwen3.8-Flash-Next: Qwen Community
+      License 1.0.
+    - the config.json of
+      https://huggingface.co/nvidia/Qwen3.8-Flash-Next-NVFP4: NVIDIA Open
+      Model License, and the Qwen Community License 1.0 of the model it was
+      made from.
   test/registered/unit/formhp/fixtures/
     - formhp_dealignai_* and basalt_nvfp4_*: headers, configuration and a table
       of expert usage from two builds of Qwen3.8-Flash-Next: Qwen Community

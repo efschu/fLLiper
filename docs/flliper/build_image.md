@@ -7,7 +7,8 @@ it is made, and your machine can make it. That takes no graphics card.
 
 **You need**
 
-- Docker 23 or newer,
+- Docker 23 or newer with its plugin buildx: Docker's own packages bring it, beside `docker.io` of Ubuntu or Debian
+  install `docker-buildx`,
 - about 60 GB of free space where Docker keeps its data. The finished image takes 18 GB of it,
 - an internet connection: the build downloads Ubuntu, NVIDIA's compilers, the Python packages and four files of this
   release,

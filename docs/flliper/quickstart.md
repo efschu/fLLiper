@@ -63,9 +63,9 @@ tried one. If that happens, print the command with `DRY=1` and start it yourself
 
 ## Qwen3.8-27B and the container profiles (experimental)
 
-**You cannot start the default profile yet.** `27b` wants our own INT8 conversion of Qwen3.8-27B, and these weights are not
-public yet. The two others have public ones. Weights and draft, all under Apache-2.0, in the revisions they were
-tested in (`hf` is from step 2 above):
+**You cannot start the default profile yet.** `27b` wants an INT8 version of Qwen3.8-27B that is not public in this form:
+lokeshe09's, in which we rounded more matrices to INT8 ([which](models.md#weights)). The two others have public weights.
+Weights and draft, all under Apache-2.0, in the revisions they were tested in (`hf` is from step 2 above):
 
 ```bash
 # 27b-nvfp4, 24 GB

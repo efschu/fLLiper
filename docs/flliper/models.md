@@ -47,8 +47,8 @@ RAM, where the CPU computes them. Figures are in
 | Model | Checkpoint | Weights | Draft |
 |---|---|---|---|
 | Qwen3.8-Flash-Next | [`nvidia/Qwen3.8-Flash-Next-NVFP4`](https://huggingface.co/nvidia/Qwen3.8-Flash-Next-NVFP4) | NVFP4 experts, 16-bit dense layers | [`incoai/Qwen3.8-Flash-Next-DFlash2`](https://huggingface.co/incoai/Qwen3.8-Flash-Next-DFlash2) |
-| Mistral 5 Nano 95B (Preview) | [`mistralai/NemoChonk-Nano-95B-A7B-Preview`](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview) | MXFP4 experts, MXFP8 dense layers | MTP, part of the checkpoint |
-| Mistral 5 Flash 422B (Preview) | [`aitamedia/NemoChonk-Flash-422B-EXL3-3.0bpw`](https://huggingface.co/aitamedia/NemoChonk-Flash-422B-EXL3-3.0bpw), a quantization of [`mistralai/NemoChonk-Flash-422B-A24B-Preview`](https://huggingface.co/mistralai/NemoChonk-Flash-422B-A24B-Preview) | EXL3 3.0 bpw | MTP, part of the checkpoint |
+| Mistral 5 Nano 95B (Preview) | [`mistralai/NemoChonk-Nano-95B-A7B-Preview`](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview) | MXFP4 experts, MXFP8 dense layers ([rounded by the server](#weights)) | MTP, part of the checkpoint |
+| Mistral 5 Flash 422B (Preview) | [`aitamedia/NemoChonk-Flash-422B-EXL3-3.0bpw`](https://huggingface.co/aitamedia/NemoChonk-Flash-422B-EXL3-3.0bpw), a quantization of [`mistralai/NemoChonk-Flash-422B-A24B-Preview`](https://huggingface.co/mistralai/NemoChonk-Flash-422B-A24B-Preview) | EXL3 3.0 bpw | MTP, its experts at 2.0 / 1.5 bits from [`jayleaton/NemoChonk-Flash-422B-A24B-EXL3-TensorFold`](https://huggingface.co/jayleaton/NemoChonk-Flash-422B-A24B-EXL3-TensorFold) |
 | DeepSeek-V4.1-Flash-1214 | [`Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-2xRTX-PRO-6000`](https://huggingface.co/Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-2xRTX-PRO-6000), Engram tables from [`deepseek-ai/DeepSeek-V4.1-Flash-1214`](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214) | EXL3 2.5 bpw | DSpark, part of the checkpoint |
 
 Each has a start command in `scripts/serve/` and a page on its weights, how to convert them, and the settings:
@@ -95,11 +95,25 @@ page. The 27B enforces it as well, and writes such an answer in the compact form
 **No model weights are shipped.** Each profile names its checkpoints by path under `/models` inside the
 container (the `PROFILE_MODEL` and `PROFILE_DRAFT` lines of its profile file; `27b` has them from
 `27b-base.env`). Mount your checkpoint directory there, read-only, and obtain the weights under their own
-licenses. **The INT8 weights of `27b` are our own conversion and not public yet.** Those of `27b-nvfp4` and `27b-fp8` are,
-with their drafts, all under Apache-2.0: [where to get them](quickstart.md#qwen38-27b-and-the-container-profiles-experimental).
+licenses. **The INT8 weights of `27b` are not public yet in the form it wants.** Most of them are those of
+[`lokeshe09/Qwen3.8-27B-INT8`](https://huggingface.co/lokeshe09/Qwen3.8-27B-INT8) (Apache-2.0), unchanged. The three
+large projections of each recurrent layer and the token embedding are in 16 bits there; we rounded them to INT8. The
+weights of `27b-nvfp4` and `27b-fp8` are public, with their drafts, all under Apache-2.0:
+[where to get them](quickstart.md#qwen38-27b-and-the-container-profiles-experimental).
 The NVFP4 draft is a quantization of `incoai/Qwen3.8-27B-DFlash2`.
 
 The entrypoint detects the format of the mounted checkpoint and refuses a mismatch
 (`FLLIPER_FORMAT_CHECK=0` switches the check off). Two NVFP4 flavours are told apart on purpose:
 `nvfp4-modelopt` and `nvfp4-ct` (compressed-tensors) load through different code paths. A GGUF
 directory is recognised even when it also carries a `config.json`.
+
+**What the server rounds while it loads.** Some weights lie in a checkpoint in 16 bits, and the server computes with fewer:
+
+| Model | Weights | In the server |
+|---|---|---|
+| Mistral 5 Nano 95B | attention, shared experts and dense blocks | MXFP8, with the scales in the checkpoint |
+| Mistral 5 Nano 95B | `lm_head` and the 160 projections of the recurrent layers | MXFP8, with scales the server computes |
+| Mistral 5 Nano 95B, Mistral 5 Flash 422B | eight matrices of the drafter | MXFP8; the scales are in the Nano's checkpoint, for the 422B the server computes them |
+| DeepSeek-V4.1-Flash with its experts in EXL3 | the matrices of the two Engram blocks | six bits |
+
+A drafter only proposes words, the model decides on each of them.

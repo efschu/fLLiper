@@ -54,7 +54,8 @@ over the cache depth. [All rules of the scheduler](SCHEDULER_RULES.md).
   request as a flow shop over a per-stage time model. The fixed plan always competes, and the
   dynamic plan is only used if it gains at least 1 %. Prompts of at most 8,192 tokens bypass it.
 * **Speculative decoding.** DFlash2 drafts for Qwen3.8-27B (W8 or NVFP4) and Qwen3.8-Flash-Next; the other
-  models bring their own ([which](models.md#mixture-of-experts-models-without-a-profile)).
+  models bring their own, Mistral 5 Flash 422B with the drafter's experts from another package
+  ([which](models.md#mixture-of-experts-models-without-a-profile)).
 * **Vision.** The vision tower runs in the prefill layout on memory borrowed for the purpose (weights
   or expert rows, depending on the model), and the turn continues on D. An image request costs one
   flip to P.

@@ -1,6 +1,9 @@
 # DeepSeek-V4.1-Flash
 
-DeepSeek-V4.1-Flash-1214 on one RTX 5090 (32 GB), two RTX 3080 (20 GB), two Tesla V100 (16 GB), the processor and an NVMe disk. The model stays as Mia-AiLab packed it: EXL3 at 2.5 bits, nothing is quantized again.
+DeepSeek-V4.1-Flash-1214 on one RTX 5090 (32 GB), two RTX 3080 (20 GB), two Tesla V100 (16 GB), the processor and an NVMe disk. The model stays as Mia-AiLab packed it, EXL3 at 2.5 bits, but for two things:
+
+- The matrices of the two Engram blocks lie there in 16 bits, and the server rounds them to six while it loads. That leaves 354 MiB more of the RTX 5090 to experts. `EXTRA_ENV="FLLIPER_DS41_ENGRAM_PACKED=0"` in front of the start command keeps the 16 bits.
+- The routers' bias is the one DeepSeek published. Mia-AiLab's files have it rounded to 16 bits.
 
 The context is set to 1 048 576 tokens. Answers have been checked with prompts of up to 357 503 tokens so far. One of 92 717 tokens is read at 5 615 tokens a second, its first token comes after 16.5 seconds; one of 234 311 goes through all five cards at once, at 6 940 tokens a second, and its first token comes after 33.8 seconds. The next question in the same conversation reads only what is new: its first token comes after less than a second.
 
@@ -49,12 +52,12 @@ docker build -f docker/Dockerfile --build-arg REVISION=$(git rev-parse HEAD) -t 
    MODEL_DIR=/data/DeepSeek-V4.1-Flash-EXL3-2.5bpw scripts/serve/deepseek-v4.1-flash.sh prepare
    ```
 
-   It goes into `MODEL_DIR/.formcache` and lets the server read one expert at a time straight from the checkpoint. The weights are not converted.
+   It goes into `MODEL_DIR/.formcache` and lets the server read one expert at a time straight from the checkpoint. This step converts no weights.
 
 ## Smaller experts, optional
 
 The server can take the 15 360 routed experts from Unsloth's GGUF `UD-IQ1_S` instead, 1.6 to 2.1 bits a weight. One of them is a third smaller: about two thirds lie on the cards then, not a little under half, and 35 GiB in host memory
-instead of 90. The token embedding stays in memory then, too (1.3 GB): a round of an answer is 0.2 ms shorter for it. Everything else (attention, shared experts, router, embedding, drafter, images, the Engram tables) stays the one of `MODEL_DIR`, so both folders are needed. Fewer bits an expert are less exact answers.
+instead of 90. The token embedding stays in memory then, too (1.3 GB): a round of an answer is 0.2 ms shorter for it. The matrices of the two Engram blocks come from the GGUF files, too, in six bits. Everything else (attention, shared experts, router, embedding, drafter, images, the Engram tables) stays the one of `MODEL_DIR`, so both folders are needed. Fewer bits an expert are less exact answers.
 
 With them a prompt of 226 000 tokens is read at 8 900 tokens a second: right after a start its first token comes after 25.4 seconds. It goes through all five cards at once; in the ordinary way it was 29.3 seconds. After many prompts, one of 234 000 beside seven conversations that are being written
 (they wait until it is read) took 26.5 seconds through all five cards and 35.8 in the ordinary way, which takes longer once the main card holds the experts of earlier prompts. The server chooses between the two by itself, by which it reckons to be faster. Code is written at 262 tokens a second and prose at 131 (one conversation, temperature 0). Measured on 30 December 2026.

@@ -1,7 +1,10 @@
 # NemoChonk-Nano-95B-A7B
 
-A mixture of experts with 95 billion weights on one RTX 5090 (32 GB) and two RTX 3080 (20 GB). The weights stay as Mistral published them: experts in MXFP4, dense layers in MXFP8, nothing is quantized again. All experts fit on the three
+A mixture of experts with 95 billion weights on one RTX 5090 (32 GB) and two RTX 3080 (20 GB). The experts stay as Mistral published them, in MXFP4, and all of them fit on the three
 cards. The context is 1 048 576 tokens; keys and values lie in host memory, conversations also on disk.
+
+The dense layers lie in Mistral's checkpoint in 16 bits, and the server rounds them to MXFP8 while it loads. For attention, shared experts and dense blocks the checkpoint has the scales. For the `lm_head` and the 160 projections of the recurrent layers it has none, so
+the server computes its own. This takes 3.6 GiB less of the RTX 5090, which is room for experts.
 
 The settings are for exactly these cards. Other cards need another split and are not supported yet.
 
