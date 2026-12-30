@@ -1,0 +1,504 @@
+Written from the image of revision 956049c73bb2e51ac63bda2f2c7b7084f966227b.
+
+What the container image of fLLiper holds beside the repository, written by docker/list_packages.py from the image. Each package keeps its own licence; the names here are the ones the
+package gives, its licence text counts. NOTICE, section 7, says more about some of them.
+
+Python packages. The letters say where they are, the last column is the licence text below that folder:
+  R  /opt/venv/lib/python3.12/site-packages  (for the RTX cards)
+  V  /opt/flliper/v100/lib/python3.12/site-packages  (for a Tesla V100)
+  P  /opt/flliper/pictures  (the picture part)
+
+  1cat-vllm 1.5.2+cu128               V    Apache-2.0                                                    1cat_vllm-1.5.2+cu128.dist-info/licenses/LICENSE and 3 more
+  addict 2.4.0                        P    MIT License                                                   addict-2.4.0.dist-info/LICENSE
+  aiohappyeyeballs 2.7.1              RV   Python Software Foundation License                            aiohappyeyeballs-2.7.1.dist-info/licenses/LICENSE
+  aiohttp 3.14.1                      RV   Apache-2.0 AND MIT                                            aiohttp-3.14.1.dist-info/licenses/LICENSE.txt and 1 more
+  aiosignal 1.4.0                     RV   Apache Software License                                       aiosignal-1.4.0.dist-info/licenses/LICENSE
+  airportsdata 20260315               RV   MIT                                                           airportsdata-20260315.dist-info/licenses/LICENSE
+  annotated-doc 0.0.4                 RV   MIT                                                           annotated_doc-0.0.4.dist-info/licenses/LICENSE
+  annotated-types 0.7.0               RV   MIT License                                                   annotated_types-0.7.0.dist-info/licenses/LICENSE
+  anthropic 0.116.0                   RV   MIT License                                                   anthropic-0.116.0.dist-info/licenses/LICENSE
+  anyio 4.14.2                        RV   MIT                                                           anyio-4.14.2.dist-info/licenses/LICENSE
+  apache-tvm-ffi 0.1.11               RV   Apache Software License                                       apache_tvm_ffi-0.1.11.dist-info/licenses/LICENSE and 2 more
+  asttokens 3.0.2                     RV   Apache 2.0                                                    asttokens-3.0.2.dist-info/licenses/LICENSE
+  attrs 26.1.0                        RV   MIT                                                           attrs-26.1.0.dist-info/licenses/LICENSE
+  blobfile 3.0.0                      RV   Public Domain                                                 blobfile-3.0.0.dist-info/LICENSE
+  build 1.5.0                         RV   MIT                                                           build-1.5.0.dist-info/licenses/LICENSE
+  cache_dit 1.3.0                     P    not named                                                     cache_dit-1.3.0.dist-info/licenses/LICENSE
+  certifi 2026.6.17                   RV   Mozilla Public License 2.0 (MPL 2.0)                          certifi-2026.6.17.dist-info/licenses/LICENSE
+  cffi 2.1.0                          RV   MIT-0                                                         cffi-2.1.0.dist-info/licenses/LICENSE
+  charset-normalizer 3.4.9            RV   MIT                                                           charset_normalizer-3.4.9.dist-info/licenses/LICENSE
+  click 8.4.2                         RV   BSD-3-Clause                                                  click-8.4.2.dist-info/licenses/LICENSE.txt
+  cloudpickle 3.1.2                   RV   BSD License                                                   cloudpickle-3.1.2.dist-info/licenses/LICENSE
+  comfy-kitchen 0.2.42                P    Apache Software License                                       comfy_kitchen-0.2.42.dist-info/licenses/LICENSE and 1 more
+  compressed-tensors 0.17.1           RV   Apache 2.0                                                    compressed_tensors-0.17.1.dist-info/licenses/LICENSE
+  cuda-bindings 12.9.4                V    LicenseRef-NVIDIA-SOFTWARE-LICENSE                            cuda_bindings-12.9.4.dist-info/licenses/LICENSE
+  cuda-bindings 13.3.1                R    LicenseRef-NVIDIA-SOFTWARE-LICENSE                            cuda_bindings-13.3.1.dist-info/licenses/LICENSE
+  cuda-core 1.0.1                     R    Apache-2.0                                                    cuda_core-1.0.1.dist-info/licenses/LICENSE
+  cuda-pathfinder 1.5.6               RV   Apache-2.0                                                    cuda_pathfinder-1.5.6.dist-info/licenses/LICENSE
+  cuda-python 13.3.1                  R    LicenseRef-NVIDIA-SOFTWARE-LICENSE                            cuda_python-13.3.1.dist-info/licenses/LICENSE
+  cuda-tile 1.5.0                     R    Apache-2.0                                                    cuda_tile-1.5.0.dist-info/licenses/LICENSES/Apache-2.0.txt
+  cuda-toolkit 13.0.2                 R    not named                                                     none in the package
+  datasets 5.0.0                      RV   Apache Software License                                       datasets-5.0.0.dist-info/LICENSE
+  decorator 5.3.1                     RV   BSD-2-Clause                                                  decorator-5.3.1.dist-info/licenses/LICENSE.txt
+  diffusers 0.37.0                    P    Apache Software License                                       diffusers-0.37.0.dist-info/licenses/LICENSE
+  dill 0.4.1                          RV   BSD License                                                   dill-0.4.1.dist-info/LICENSE
+  diskcache 5.6.3                     RV   Apache Software License                                       diskcache-5.6.3.dist-info/LICENSE
+  distro 1.9.0                        RV   Apache Software License                                       distro-1.9.0.dist-info/LICENSE
+  docstring_parser 0.18.0             RV   MIT License                                                   docstring_parser-0.18.0.dist-info/licenses/LICENSE.md
+  easydict 1.13                       RV   GNU Lesser General Public License v3 (LGPLv3)                 easydict-1.13.dist-info/LICENSE
+  einops 0.8.2                        RV   MIT License                                                   einops-0.8.2.dist-info/licenses/LICENSE
+  executing 2.2.1                     RV   MIT License                                                   executing-2.2.1.dist-info/LICENSE.txt
+  fastapi 0.139.0                     RV   MIT                                                           fastapi-0.139.0.dist-info/licenses/LICENSE
+  filelock 3.29.7                     RV   MIT                                                           filelock-3.29.7.dist-info/licenses/LICENSE
+  flashinfer-python 0.7.0             RV   Apache-2.0                                                    flashinfer_python-0.7.0.dist-info/licenses/LICENSE and 4 more
+  frozenlist 1.8.0                    RV   Apache-2.0                                                    frozenlist-1.8.0.dist-info/licenses/LICENSE
+  fsspec 2026.4.0                     RV   BSD-3-Clause                                                  fsspec-2026.4.0.dist-info/licenses/LICENSE
+  gguf 0.19.0                         RV   MIT License                                                   gguf-0.19.0.dist-info/licenses/LICENSE
+  greenlet 3.5.4                      RV   MIT AND PSF-2.0                                               greenlet-3.5.4.dist-info/licenses/LICENSE and 1 more
+  grpcio 1.82.1                       RV   Apache-2.0                                                    grpcio-1.82.1.dist-info/licenses/LICENSE
+  grpcio-health-checking 1.82.1       RV   Apache-2.0                                                    grpcio_health_checking-1.82.1.dist-info/licenses/LICENSE
+  grpcio-reflection 1.82.1            RV   Apache-2.0                                                    grpcio_reflection-1.82.1.dist-info/licenses/LICENSE
+  h11 0.16.0                          RV   MIT License                                                   h11-0.16.0.dist-info/licenses/LICENSE.txt
+  hf-xet 1.5.1                        RV   Apache-2.0                                                    hf_xet-1.5.1.dist-info/licenses/LICENSE
+  httpcore 1.0.9                      RV   BSD-3-Clause                                                  httpcore-1.0.9.dist-info/licenses/LICENSE.md
+  httpx 0.28.1                        RV   BSD License                                                   httpx-0.28.1.dist-info/licenses/LICENSE.md
+  huggingface_hub 1.23.0              RV   Apache Software License                                       huggingface_hub-1.23.0.dist-info/licenses/LICENSE
+  idna 3.18                           RV   BSD-3-Clause                                                  idna-3.18.dist-info/licenses/LICENSE.md
+  ImageIO 2.37.4                      P    BSD-2-Clause                                                  imageio-2.37.4.dist-info/licenses/LICENSE
+  importlib_metadata 8.7.1            P    Apache-2.0                                                    importlib_metadata-8.7.1.dist-info/licenses/LICENSE
+  interegular 0.3.3                   RV   MIT License                                                   interegular-0.3.3.dist-info/LICENSE.txt
+  ipython 9.15.0                      RV   BSD-3-Clause                                                  ipython-9.15.0.dist-info/licenses/COPYING.rst and 1 more
+  ipython_pygments_lexers 1.1.1       RV   BSD License                                                   ipython_pygments_lexers-1.1.1.dist-info/LICENSE
+  jedi 0.20.0                         RV   MIT License                                                   jedi-0.20.0.dist-info/LICENSE.txt and 2 more
+  Jinja2 3.1.6                        RV   BSD License                                                   jinja2-3.1.6.dist-info/licenses/LICENSE.txt
+  jiter 0.16.0                        RV   MIT                                                           jiter-0.16.0.dist-info/licenses/LICENSE
+  jsonschema 4.25.1                   RV   MIT                                                           jsonschema-4.25.1.dist-info/licenses/COPYING
+  jsonschema-specifications 2025.9.1  RV   MIT                                                           jsonschema_specifications-2025.9.1.dist-info/licenses/COPYING
+  kernels 0.14.1                      RV   Apache-2.0                                                    none in the package
+  kernels-data 0.16.0                 RV   not named                                                     none in the package
+  lark 1.3.1                          RV   MIT License                                                   lark-1.3.1.dist-info/licenses/LICENSE
+  llguidance 0.7.30                   RV   MIT                                                           llguidance-0.7.30.dist-info/licenses/LICENSE
+  loguru 0.7.3                        RV   MIT License                                                   none in the package
+  lxml 6.1.1                          RV   BSD-3-Clause                                                  lxml-6.1.1.dist-info/licenses/LICENSE.txt and 1 more
+  markdown-it-py 4.2.0                RV   MIT License                                                   markdown_it_py-4.2.0.dist-info/licenses/LICENSE and 1 more
+  MarkupSafe 3.0.3                    RV   BSD-3-Clause                                                  markupsafe-3.0.3.dist-info/licenses/LICENSE.txt
+  matplotlib-inline 0.2.2             RV   BSD-3-Clause                                                  matplotlib_inline-0.2.2.dist-info/licenses/LICENSE
+  mdurl 0.1.2                         RV   MIT License                                                   mdurl-0.1.2.dist-info/LICENSE
+  mistral_common 2.0.0rc1             RV   Apache-2.0                                                    mistral_common-2.0.0rc1.dist-info/licenses/LICENSE
+  ml_dtypes 0.5.4                     RV   Apache-2.0                                                    ml_dtypes-0.5.4.dist-info/licenses/LICENSE and 1 more
+  modelscope 1.38.1                   RV   Apache-2.0                                                    modelscope-1.38.1.dist-info/licenses/LICENSE
+  modelscope-hub 0.1.7                RV   Apache Software License                                       modelscope_hub-0.1.7.dist-info/licenses/LICENSE
+  mpmath 1.3.0                        RV   BSD License                                                   mpmath-1.3.0.dist-info/LICENSE
+  msgspec 0.21.1                      RV   BSD-3-Clause                                                  msgspec-0.21.1.dist-info/licenses/LICENSE
+  multidict 6.7.1                     RV   Apache License 2.0                                            multidict-6.7.1.dist-info/licenses/LICENSE
+  multiprocess 0.70.19                RV   BSD License                                                   multiprocess-0.70.19.dist-info/licenses/COPYING and 1 more
+  nccl-extensions 0.1.0               RV   Apache-2.0                                                    nccl_extensions-0.1.0.dist-info/licenses/LICENSE.txt
+  nccl4py 0.6.0                       RV   Apache-2.0                                                    nccl4py-0.6.0.dist-info/licenses/LICENSE.txt
+  nest-asyncio 1.6.0                  RV   BSD License                                                   nest_asyncio-1.6.0.dist-info/LICENSE
+  networkx 3.6.1                      RV   BSD-3-Clause                                                  networkx-3.6.1.dist-info/licenses/LICENSE.txt
+  ninja 1.13.0                        RV   Apache Software License / BSD License                         ninja-1.13.0.dist-info/licenses/AUTHORS.rst and 1 more
+  numpy 2.3.5                         RV   BSD License                                                   numpy-2.3.5.dist-info/LICENSE.txt and 3 more
+  nvidia-cublas 13.1.0.3              R    LicenseRef-NVIDIA-Proprietary                                 nvidia_cublas-13.1.0.3.dist-info/licenses/License.txt
+  nvidia-cublas-cu12 12.8.4.1         V    Other/Proprietary License                                     nvidia_cublas_cu12-12.8.4.1.dist-info/License.txt
+  nvidia-cuda-cupti 13.0.85           R    Other/Proprietary License                                     nvidia_cuda_cupti-13.0.85.dist-info/licenses/License.txt
+  nvidia-cuda-cupti-cu12 12.8.90      V    Other/Proprietary License                                     nvidia_cuda_cupti_cu12-12.8.90.dist-info/License.txt
+  nvidia-cuda-nvrtc 13.0.88           R    Other/Proprietary License                                     nvidia_cuda_nvrtc-13.0.88.dist-info/licenses/License.txt
+  nvidia-cuda-nvrtc-cu12 12.8.93      V    Other/Proprietary License                                     nvidia_cuda_nvrtc_cu12-12.8.93.dist-info/License.txt
+  nvidia-cuda-runtime 13.0.96         R    LicenseRef-NVIDIA-Proprietary                                 nvidia_cuda_runtime-13.0.96.dist-info/licenses/License.txt
+  nvidia-cuda-runtime-cu12 12.8.90    V    Other/Proprietary License                                     nvidia_cuda_runtime_cu12-12.8.90.dist-info/License.txt
+  nvidia-cudnn-cu12 9.10.2.21         V    Other/Proprietary License                                     nvidia_cudnn_cu12-9.10.2.21.dist-info/licenses/License.txt
+  nvidia-cudnn-cu13 9.19.0.56         R    LicenseRef-NVIDIA-Proprietary                                 nvidia_cudnn_cu13-9.19.0.56.dist-info/licenses/License.txt
+  nvidia-cufft 12.0.0.61              R    Other/Proprietary License                                     nvidia_cufft-12.0.0.61.dist-info/licenses/License.txt
+  nvidia-cufft-cu12 11.3.3.83         V    Other/Proprietary License                                     nvidia_cufft_cu12-11.3.3.83.dist-info/License.txt
+  nvidia-cufile 1.15.1.6              R    Other/Proprietary License                                     nvidia_cufile-1.15.1.6.dist-info/licenses/License.txt
+  nvidia-cufile-cu12 1.13.1.3         V    Other/Proprietary License                                     nvidia_cufile_cu12-1.13.1.3.dist-info/License.txt
+  nvidia-curand 10.4.0.35             R    Other/Proprietary License                                     nvidia_curand-10.4.0.35.dist-info/licenses/License.txt
+  nvidia-curand-cu12 10.3.9.90        V    Other/Proprietary License                                     nvidia_curand_cu12-10.3.9.90.dist-info/License.txt
+  nvidia-cusolver 12.0.4.66           R    Other/Proprietary License                                     nvidia_cusolver-12.0.4.66.dist-info/licenses/License.txt
+  nvidia-cusolver-cu12 11.7.3.90      V    Other/Proprietary License                                     nvidia_cusolver_cu12-11.7.3.90.dist-info/License.txt
+  nvidia-cusparse 12.6.3.3            R    Other/Proprietary License                                     nvidia_cusparse-12.6.3.3.dist-info/licenses/License.txt
+  nvidia-cusparse-cu12 12.5.8.93      V    Other/Proprietary License                                     nvidia_cusparse_cu12-12.5.8.93.dist-info/License.txt
+  nvidia-cusparselt-cu12 0.7.1        V    NVIDIA Proprietary Software                                   nvidia/cusparselt/LICENSE.txt
+  nvidia-cusparselt-cu13 0.8.0        R    NVIDIA Proprietary Software                                   nvidia/cusparselt/LICENSE.txt
+  nvidia-mathdx 25.6.0                R    Other/Proprietary License                                     nvidia_mathdx-25.6.0.dist-info/licenses/LICENSE.txt
+  nvidia-ml-py 13.610.43              RV   BSD License                                                   none in the package
+  nvidia-nccl-cu12 2.27.5             V    Other/Proprietary License                                     nvidia_nccl_cu12-2.27.5.dist-info/licenses/License.txt
+  nvidia-nccl-cu13 2.28.9             R    LicenseRef-NVIDIA-Proprietary                                 nvidia_nccl_cu13-2.28.9.dist-info/licenses/License.txt
+  nvidia-nvjitlink 13.0.88            R    Other/Proprietary License                                     nvidia_nvjitlink-13.0.88.dist-info/licenses/License.txt
+  nvidia-nvjitlink-cu12 12.8.93       V    Other/Proprietary License                                     nvidia_nvjitlink_cu12-12.8.93.dist-info/License.txt
+  nvidia-nvshmem-cu12 3.4.5           V    LicenseRef-NVIDIA-Proprietary                                 nvidia_nvshmem_cu12-3.4.5.dist-info/licenses/License.txt
+  nvidia-nvshmem-cu13 3.4.5           R    LicenseRef-NVIDIA-Proprietary                                 nvidia_nvshmem_cu13-3.4.5.dist-info/licenses/License.txt
+  nvidia-nvtx 13.0.85                 R    Other/Proprietary License                                     nvidia_nvtx-13.0.85.dist-info/licenses/License.txt
+  nvidia-nvtx-cu12 12.8.90            V    Other/Proprietary License                                     nvidia_nvtx_cu12-12.8.90.dist-info/License.txt
+  openai 2.6.1                        RV   Apache Software License                                       openai-2.6.1.dist-info/licenses/LICENSE
+  openai-harmony 0.0.4                RV   not named                                                     openai_harmony-0.0.4.dist-info/licenses/LICENSE
+  opencv-python-headless 4.10.0.84    RV   Apache Software License                                       opencv_python_headless-4.10.0.84.dist-info/LICENSE-3RD-PARTY.txt and 3 more
+  orjson 3.11.9                       RV   MPL-2.0 AND (Apache-2.0 OR MIT)                               orjson-3.11.9.dist-info/licenses/LICENSE-APACHE and 2 more
+  outlines 0.1.11                     RV   Apache-2.0                                                    outlines-0.1.11.dist-info/LICENSE
+  outlines_core 0.1.26                RV   Apache-2.0                                                    outlines_core-0.1.26.dist-info/LICENSE
+  packaging 26.2                      RV   Apache-2.0 OR BSD-2-Clause                                    packaging-26.2.dist-info/licenses/LICENSE and 2 more
+  pandas 3.0.3                        RV   BSD License                                                   pandas-3.0.3.dist-info/LICENSE
+  parso 0.8.7                         RV   MIT License                                                   parso-0.8.7.dist-info/LICENSE.txt
+  partial-json-parser 0.2.1.1.post7   RV   MIT                                                           partial_json_parser-0.2.1.1.post7.dist-info/licenses/LICENSE
+  pexpect 4.9.0                       RV   ISC License (ISCL)                                            pexpect-4.9.0.dist-info/LICENSE
+  pillow 12.3.0                       RV   MIT-CMU                                                       pillow-12.3.0.dist-info/licenses/LICENSE
+  prometheus_client 0.25.0            RV   Apache-2.0 AND BSD-2-Clause                                   prometheus_client-0.25.0.dist-info/licenses/LICENSE and 1 more
+  prompt_toolkit 3.0.52               RV   BSD License                                                   prompt_toolkit-3.0.52.dist-info/licenses/AUTHORS.rst and 1 more
+  propcache 0.5.2                     RV   Apache Software License                                       propcache-0.5.2.dist-info/licenses/LICENSE and 1 more
+  protobuf 6.33.6                     RV   3-Clause BSD License                                          protobuf-6.33.6.dist-info/LICENSE
+  psutil 7.2.2                        RV   BSD-3-Clause                                                  psutil-7.2.2.dist-info/LICENSE
+  ptyprocess 0.7.0                    RV   ISC License (ISCL)                                            ptyprocess-0.7.0.dist-info/LICENSE
+  pure_eval 0.2.3                     RV   MIT License                                                   pure_eval-0.2.3.dist-info/LICENSE.txt
+  py-spy 0.4.2                        RV   MIT License                                                   py_spy-0.4.2.dist-info/licenses/LICENSE
+  pyarrow 25.0.0                      RV   Apache-2.0                                                    pyarrow-25.0.0.dist-info/licenses/LICENSE.txt and 1 more
+  pybase64 1.4.3                      RV   BSD License                                                   pybase64-1.4.3.dist-info/licenses/LICENSE
+  pycountry 26.2.16                   RV   LGPL-2.1-only                                                 pycountry-26.2.16.dist-info/licenses/LICENSE.txt
+  pycparser 3.0                       RV   BSD-3-Clause                                                  pycparser-3.0.dist-info/licenses/LICENSE
+  pycryptodomex 3.23.0                RV   BSD License / Public Domain                                   pycryptodomex-3.23.0.dist-info/LICENSE.rst
+  pydantic 2.13.4                     RV   MIT                                                           pydantic-2.13.4.dist-info/licenses/LICENSE
+  pydantic-extra-types 2.11.1         RV   MIT                                                           pydantic_extra_types-2.11.1.dist-info/licenses/LICENSE
+  pydantic_core 2.46.4                RV   MIT                                                           pydantic_core-2.46.4.dist-info/licenses/LICENSE
+  Pygments 2.20.0                     RV   BSD-2-Clause                                                  pygments-2.20.0.dist-info/licenses/AUTHORS and 1 more
+  pyproject_hooks 1.2.0               RV   MIT License                                                   pyproject_hooks-1.2.0.dist-info/LICENSE
+  python-dateutil 2.9.0.post0         RV   BSD License / Apache Software License                         python_dateutil-2.9.0.post0.dist-info/LICENSE
+  python-multipart 0.0.32             RV   Apache-2.0                                                    python_multipart-0.0.32.dist-info/licenses/LICENSE.txt
+  PyYAML 6.0.3                        RV   MIT License                                                   pyyaml-6.0.3.dist-info/licenses/LICENSE
+  pyzmq 27.1.0                        RV   BSD License                                                   pyzmq-27.1.0.dist-info/licenses/LICENSE.md and 3 more
+  referencing 0.37.0                  RV   MIT                                                           referencing-0.37.0.dist-info/licenses/COPYING
+  regex 2026.7.10                     RV   Apache-2.0 AND CNRI-Python                                    regex-2026.7.10.dist-info/licenses/LICENSE.txt
+  requests 2.34.2                     RV   Apache Software License                                       requests-2.34.2.dist-info/licenses/LICENSE and 1 more
+  rich 15.0.0                         RV   MIT License                                                   rich-15.0.0.dist-info/licenses/LICENSE
+  rpds-py 2026.6.3                    RV   MIT                                                           rpds_py-2026.6.3.dist-info/licenses/LICENSE
+  safetensors 0.8.0                   RV   Apache Software License                                       safetensors-0.8.0.dist-info/licenses/LICENSE
+  scipy 1.18.0                        RV   BSD License                                                   scipy-1.18.0.dist-info/LICENSE.txt and 4 more
+  sentencepiece 0.2.2                 RV   Apache-2.0                                                    none in the package
+  setproctitle 1.3.7                  RV   BSD License                                                   setproctitle-1.3.7.dist-info/licenses/LICENSE
+  setuptools 81.0.0                   RV   MIT                                                           setuptools-81.0.0.dist-info/licenses/LICENSE and 16 more
+  sglang-kernel 0.4.4                 R    Apache Software License                                       sglang_kernel-0.4.4.dist-info/licenses/LICENSE
+  shellingham 1.5.4                   RV   ISC License (ISCL)                                            shellingham-1.5.4.dist-info/LICENSE
+  six 1.17.0                          RV   MIT License                                                   six-1.17.0.dist-info/LICENSE
+  smg-grpc-proto 0.4.14               RV   Apache-2.0                                                    smg_grpc_proto-0.4.14.dist-info/licenses/LICENSE
+  smg-grpc-servicer 0.6.0             RV   Apache-2.0                                                    smg_grpc_servicer-0.6.0.dist-info/licenses/LICENSE
+  sniffio 1.3.1                       RV   MIT License / Apache Software License                         sniffio-1.3.1.dist-info/LICENSE and 2 more
+  soundfile 0.13.1                    RV   BSD License                                                   soundfile-0.13.1.dist-info/LICENSE and 1 more
+  stack-data 0.6.3                    RV   MIT License                                                   stack_data-0.6.3.dist-info/LICENSE.txt
+  starlette 1.3.1                     RV   BSD-3-Clause                                                  starlette-1.3.1.dist-info/licenses/LICENSE.md
+  sympy 1.14.0                        RV   BSD License                                                   sympy-1.14.0.dist-info/licenses/AUTHORS and 2 more
+  tabulate 0.10.0                     RV   MIT                                                           tabulate-0.10.0.dist-info/licenses/LICENSE
+  tiktoken 0.13.0                     RV   see its text                                                  tiktoken-0.13.0.dist-info/licenses/LICENSE
+  tilelang 0.1.11                     RV   MIT                                                           tilelang-0.1.11.dist-info/licenses/LICENSE
+  timm 1.0.16                         RV   Apache Software License                                       timm-1.0.16.dist-info/licenses/LICENSE
+  tokenizers 0.22.2                   RV   Apache Software License                                       none in the package
+  tomlkit 0.15.0                      RV   MIT License                                                   tomlkit-0.15.0.dist-info/licenses/LICENSE
+  torch 2.10.0                        V    BSD-3-Clause                                                  torch-2.10.0.dist-info/licenses/LICENSE and 1 more
+  torch 2.11.0                        R    BSD-3-Clause                                                  torch-2.11.0.dist-info/licenses/LICENSE and 1 more
+  torch_c_dlpack_ext 0.1.5            RV   Apache Software License                                       torch_c_dlpack_ext-0.1.5.dist-info/licenses/LICENSE and 1 more
+  torch_memory_saver 0.0.9.post1      R    not named                                                     torch_memory_saver-0.0.9.post1.dist-info/LICENSE
+  torchao 0.17.0                      R    not named                                                     torchao-0.17.0.dist-info/licenses/LICENSE
+  torchaudio 2.11.0                   R    BSD License                                                   torchaudio-2.11.0.dist-info/licenses/LICENSE
+  torchcodec 0.11.1                   R    see its text                                                  torchcodec-0.11.1.dist-info/licenses/LICENSE
+  torchvision 0.25.0                  V    BSD                                                           torchvision-0.25.0.dist-info/LICENSE
+  torchvision 0.26.0                  R    BSD                                                           torchvision-0.26.0.dist-info/LICENSE
+  tqdm 4.68.4                         RV   MPL-2.0 AND MIT                                               tqdm-4.68.4.dist-info/licenses/LICENCE
+  traitlets 5.15.1                    RV   BSD License                                                   traitlets-5.15.1.dist-info/licenses/LICENSE
+  transformers 5.12.1                 RV   Apache 2.0 License                                            transformers-5.12.1.dist-info/licenses/LICENSE
+  triton 3.6.0                        RV   MIT License                                                   triton-3.6.0.dist-info/licenses/LICENSE
+  typer 0.26.8                        RV   MIT                                                           typer-0.26.8.dist-info/licenses/LICENSE and 1 more
+  typing-inspection 0.4.2             RV   MIT                                                           typing_inspection-0.4.2.dist-info/licenses/LICENSE
+  typing_extensions 4.16.0            RV   PSF-2.0                                                       typing_extensions-4.16.0.dist-info/licenses/LICENSE
+  urllib3 2.7.0                       RV   MIT                                                           urllib3-2.7.0.dist-info/licenses/LICENSE.txt
+  uvicorn 0.51.0                      RV   BSD-3-Clause                                                  uvicorn-0.51.0.dist-info/licenses/LICENSE.md
+  uvloop 0.22.1                       RV   Apache Software License / MIT License                         uvloop-0.22.1.dist-info/licenses/LICENSE-APACHE and 1 more
+  watchfiles 1.2.0                    RV   MIT License                                                   watchfiles-1.2.0.dist-info/licenses/LICENSE
+  wcwidth 0.8.2                       RV   MIT                                                           wcwidth-0.8.2.dist-info/licenses/LICENSE
+  xgrammar 0.2.1                      RV   Apache Software License                                       xgrammar-0.2.1.dist-info/licenses/LICENSE and 1 more
+  xxhash 3.8.1                        RV   BSD-2-Clause                                                  xxhash-3.8.1.dist-info/licenses/LICENSE
+  yarl 1.24.2                         RV   Apache-2.0                                                    yarl-1.24.2.dist-info/licenses/LICENSE and 1 more
+  z3-solver 4.15.4.0                  RV   MIT License                                                   none in the package
+  zipp 4.1.0                          P    MIT                                                           zipp-4.1.0.dist-info/licenses/LICENSE
+  zstandard 0.25.0                    RV   BSD-3-Clause                                                  zstandard-0.25.0.dist-info/licenses/LICENSE
+
+
+Python packages with a licence text in which the LGPL or the MPL is named: for a part of them, or only in passing. NOTICE, section 7, says which it is.
+
+  certifi 2026.6.17                   MPL   certifi-2026.6.17.dist-info/licenses/LICENSE
+  easydict 1.13                       LGPL  easydict-1.13.dist-info/LICENSE
+  grpcio 1.82.1                       MPL   grpcio-1.82.1.dist-info/licenses/LICENSE
+  grpcio-health-checking 1.82.1       MPL   grpcio_health_checking-1.82.1.dist-info/licenses/LICENSE
+  grpcio-reflection 1.82.1            MPL   grpcio_reflection-1.82.1.dist-info/licenses/LICENSE
+  ml_dtypes 0.5.4                     MPL   ml_dtypes-0.5.4.dist-info/licenses/LICENSE.eigen
+  numpy 2.3.5                         LGPL  numpy-2.3.5.dist-info/LICENSE.txt
+  nvidia-cublas 13.1.0.3              LGPL  nvidia_cublas-13.1.0.3.dist-info/licenses/License.txt
+  nvidia-cublas-cu12 12.8.4.1         LGPL  nvidia_cublas_cu12-12.8.4.1.dist-info/License.txt
+  nvidia-cuda-cupti 13.0.85           LGPL  nvidia_cuda_cupti-13.0.85.dist-info/licenses/License.txt
+  nvidia-cuda-cupti-cu12 12.8.90      LGPL  nvidia_cuda_cupti_cu12-12.8.90.dist-info/License.txt
+  nvidia-cuda-nvrtc 13.0.88           LGPL  nvidia_cuda_nvrtc-13.0.88.dist-info/licenses/License.txt
+  nvidia-cuda-nvrtc-cu12 12.8.93      LGPL  nvidia_cuda_nvrtc_cu12-12.8.93.dist-info/License.txt
+  nvidia-cuda-runtime 13.0.96         LGPL  nvidia_cuda_runtime-13.0.96.dist-info/licenses/License.txt
+  nvidia-cuda-runtime-cu12 12.8.90    LGPL  nvidia_cuda_runtime_cu12-12.8.90.dist-info/License.txt
+  nvidia-cufft 12.0.0.61              LGPL  nvidia_cufft-12.0.0.61.dist-info/licenses/License.txt
+  nvidia-cufft-cu12 11.3.3.83         LGPL  nvidia_cufft_cu12-11.3.3.83.dist-info/License.txt
+  nvidia-cufile 1.15.1.6              LGPL  nvidia_cufile-1.15.1.6.dist-info/licenses/License.txt
+  nvidia-cufile-cu12 1.13.1.3         LGPL  nvidia_cufile_cu12-1.13.1.3.dist-info/License.txt
+  nvidia-curand 10.4.0.35             LGPL  nvidia_curand-10.4.0.35.dist-info/licenses/License.txt
+  nvidia-curand-cu12 10.3.9.90        LGPL  nvidia_curand_cu12-10.3.9.90.dist-info/License.txt
+  nvidia-cusolver 12.0.4.66           LGPL  nvidia_cusolver-12.0.4.66.dist-info/licenses/License.txt
+  nvidia-cusolver-cu12 11.7.3.90      LGPL  nvidia_cusolver_cu12-11.7.3.90.dist-info/License.txt
+  nvidia-cusparse 12.6.3.3            LGPL  nvidia_cusparse-12.6.3.3.dist-info/licenses/License.txt
+  nvidia-cusparse-cu12 12.5.8.93      LGPL  nvidia_cusparse_cu12-12.5.8.93.dist-info/License.txt
+  nvidia-nvjitlink 13.0.88            LGPL  nvidia_nvjitlink-13.0.88.dist-info/licenses/License.txt
+  nvidia-nvjitlink-cu12 12.8.93       LGPL  nvidia_nvjitlink_cu12-12.8.93.dist-info/License.txt
+  nvidia-nvshmem-cu12 3.4.5           LGPL  nvidia_nvshmem_cu12-3.4.5.dist-info/licenses/License.txt
+  nvidia-nvshmem-cu13 3.4.5           LGPL  nvidia_nvshmem_cu13-3.4.5.dist-info/licenses/License.txt
+  opencv-python-headless 4.10.0.84    LGPL  cv2/LICENSE-3RD-PARTY.txt
+  opencv-python-headless 4.10.0.84    LGPL  opencv_python_headless-4.10.0.84.dist-info/LICENSE-3RD-PARTY.txt
+  opencv-python-headless 4.10.0.84    MPL   cv2/LICENSE-3RD-PARTY.txt
+  opencv-python-headless 4.10.0.84    MPL   opencv_python_headless-4.10.0.84.dist-info/LICENSE-3RD-PARTY.txt
+  orjson 3.11.9                       MPL   orjson-3.11.9.dist-info/licenses/LICENSE-MPL-2.0
+  pillow 12.3.0                       LGPL  pillow-12.3.0.dist-info/licenses/LICENSE
+  pycountry 26.2.16                   LGPL  pycountry-26.2.16.dist-info/licenses/LICENSE.txt
+  pyzmq 27.1.0                        MPL   pyzmq-27.1.0.dist-info/licenses/licenses/LICENSE.zeromq.txt
+  scipy 1.18.0                        LGPL  scipy-1.18.0.dist-info/LICENSE.txt
+  setuptools 81.0.0                   LGPL  setuptools/_vendor/autocommand-2.2.2.dist-info/LICENSE
+  setuptools 81.0.0                   MPL   setuptools/config/NOTICE
+  setuptools 81.0.0                   MPL   setuptools/config/_validate_pyproject/NOTICE
+  soundfile 0.13.1                    LGPL  _soundfile_data/COPYING
+  torch 2.10.0                        LGPL  torch-2.10.0.dist-info/licenses/LICENSE
+  torch 2.11.0                        LGPL  torch-2.11.0.dist-info/licenses/LICENSE
+  tqdm 4.68.4                         MPL   tqdm-4.68.4.dist-info/licenses/LICENCE
+
+
+Ubuntu 24.04 packages, and the ones of NVIDIA's archive for it (cuda-*, libnv*). The licence text of <name> is /usr/share/doc/<name>/copyright, the common ones are in
+/usr/share/common-licenses. Ubuntu's sources, in these versions: apt-get source <name>=<version>
+
+  apt 2.8.4ubuntu0.1                               BSD-3-clause, Expat, GPL-2, GPL-2+
+  base-files 13ubuntu10.5                          GPL
+  base-passwd 3.6.3build1                          GPL-2, public-domain
+  bash 5.2.21-2ubuntu4                             BSD-4-clause-UC, BSD-4-clause-UC and MIT-like, GFDL-1.3, GFDL-NIV-1.3, GPL-2, GPL-2+, GPL-3, GPL-3+, Latex2e, MIT-like, permissive
+  binutils 2.42-4ubuntu2.12                        GFDL, GPL, LGPL
+  binutils-common 2.42-4ubuntu2.12                 GFDL, GPL, LGPL
+  binutils-x86-64-linux-gnu 2.42-4ubuntu2.12       GFDL, GPL, LGPL
+  bsdutils 1:2.39.3-9ubuntu6.7                     BSD-3-clause, BSD-4-clause, BSLA, GPL-2, GPL-2+, GPL-3, GPL-3+, LGPL, LGPL-2, LGPL-2+, LGPL-2.1, LGPL-2.1+, LGPL-3, LGPL-3+, MIT, public-domain
+  build-essential 12.10ubuntu1                     GPL
+  bzip2 1.0.8-5.1ubuntu0.1                         BSD-variant, GPL-2
+  ca-certificates 20261130ubuntu0.24.04.1          GPL-2, GPL-2+, MPL-2.0
+  coreutils 9.4-3ubuntu6.3                         BSD-4-clause-UC, FSFULLR, GFDL-1.3, GFDL-NIV-1.3, GPL-3, GPL-3+, GPL-3+ and BSD-4-clause-UC, GPL-3+ and ISC, ISC
+  cpp 4:13.2.0-7ubuntu1                            GPL-2
+  cpp-13 13.3.0-6ubuntu2~24.04.2                   Artistic, GFDL-1.2, GPL, GPL-2, GPL-3, LGPL
+  cpp-13-x86-64-linux-gnu 13.3.0-6ubuntu2~24.04.2  Artistic, GFDL-1.2, GPL, GPL-2, GPL-3, LGPL
+  cpp-x86-64-linux-gnu 4:13.2.0-7ubuntu1           GPL-2
+  cuda-cccl-12-8 12.8.90-1                         NVIDIA, End User License Agreement of the CUDA Toolkit
+  cuda-cccl-13-0 13.0.85-1                         NVIDIA, End User License Agreement of the CUDA Toolkit
+  cuda-crt-12-8 12.8.93-1                          NVIDIA, End User License Agreement of the CUDA Toolkit
+  cuda-crt-13-0 13.0.88-1                          NVIDIA, End User License Agreement of the CUDA Toolkit
+  cuda-cudart-12-8 12.8.90-1                       NVIDIA, End User License Agreement of the CUDA Toolkit
+  cuda-cudart-13-0 13.0.96-1                       NVIDIA, End User License Agreement of the CUDA Toolkit
+  cuda-cudart-dev-12-8 12.8.90-1                   NVIDIA, End User License Agreement of the CUDA Toolkit
+  cuda-cudart-dev-13-0 13.0.96-1                   NVIDIA, End User License Agreement of the CUDA Toolkit
+  cuda-culibos-dev-13-0 13.0.85-1                  NVIDIA, End User License Agreement of the CUDA Toolkit
+  cuda-driver-dev-12-8 12.8.90-1                   NVIDIA, End User License Agreement of the CUDA Toolkit
+  cuda-driver-dev-13-0 13.0.96-1                   NVIDIA, End User License Agreement of the CUDA Toolkit
+  cuda-nvcc-12-8 12.8.93-1                         NVIDIA, End User License Agreement of the CUDA Toolkit
+  cuda-nvcc-13-0 13.0.88-1                         NVIDIA, End User License Agreement of the CUDA Toolkit
+  cuda-nvvm-12-8 12.8.93-1                         NVIDIA, End User License Agreement of the CUDA Toolkit
+  cuda-toolkit-12-8-config-common 12.8.90-1        NVIDIA, End User License Agreement of the CUDA Toolkit
+  cuda-toolkit-12-config-common 12.9.79-1          NVIDIA, End User License Agreement of the CUDA Toolkit
+  cuda-toolkit-13-0-config-common 13.0.96-1        NVIDIA, End User License Agreement of the CUDA Toolkit
+  cuda-toolkit-13-config-common 13.5.76-1          NVIDIA, End User License Agreement of the CUDA Toolkit
+  cuda-toolkit-config-common 13.5.76-1             NVIDIA, End User License Agreement of the CUDA Toolkit
+  curl 8.5.0-2ubuntu10.17                          BSD-3-Clause, BSD-3-clause, BSD-4-Clause-UC, curl, FSFULLR, GPL-2, GPL-2+, GPL-3+, ISC, OLDAP-2.8, X11
+  dash 0.5.12-6ubuntu5                             BSD-3-Clause, BSD-3-clause, GPL-2, GPL-2+, public-domain
+  debconf 1.5.86ubuntu1                            BSD-2-clause
+  debianutils 5.17build1                           GPL-2, GPL-2+, public-domain, SMAIL-GPL
+  diffutils 1:3.10-1ubuntu0.1                      FSFAP, FSFULLR, GFDL-1.3, GFDL-NIV-1.3, GPL-2, GPL-2+, GPL-3, GPL-3+, GPL-3+ and FSFULLR, LGPL-2, LGPL-2.0+, LGPL-2.1, LGPL-2.1+, LGPL-3, LGPL-3.0+, public-domain, X11
+  dpkg 1.22.6ubuntu6.7                             GPL-2, GPL-2+, public-domain-s-s-d
+  dpkg-dev 1.22.6ubuntu6.7                         GPL-2, GPL-2+, public-domain-s-s-d
+  e2fsprogs 1.47.0-2.4~exp1ubuntu4.1               Apache-2, Apache-2.0, BSD-3-Clause, GPL, GPL-2, GPL-2+, ISC, Kazlib, Latex2e, LGPL-2
+  findutils 4.9.0-5build1                          BSD-3-clause, FSFAP, FSFULLR, GFDL-1.3, GFDL-NIV-1.3+, GPL, GPL-2, GPL-2+, GPL-3, GPL-3+, ISC, LGPL-2, LGPL-2+, LGPL-2.1, LGPL-2.1+, LGPL-3, LGPL-3+, public-domain, X11
+  g++ 4:13.2.0-7ubuntu1                            GPL-2
+  g++-13 13.3.0-6ubuntu2~24.04.2                   Artistic, GFDL-1.2, GPL, GPL-2, GPL-3, LGPL
+  g++-13-x86-64-linux-gnu 13.3.0-6ubuntu2~24.04.2  Artistic, GFDL-1.2, GPL, GPL-2, GPL-3, LGPL
+  g++-x86-64-linux-gnu 4:13.2.0-7ubuntu1           GPL-2
+  gcc 4:13.2.0-7ubuntu1                            GPL-2
+  gcc-13 13.3.0-6ubuntu2~24.04.2                   Artistic, GFDL-1.2, GPL, GPL-2, GPL-3, LGPL
+  gcc-13-base 13.3.0-6ubuntu2~24.04.2              Artistic, GFDL-1.2, GPL, GPL-2, GPL-3, LGPL
+  gcc-13-x86-64-linux-gnu 13.3.0-6ubuntu2~24.04.2  Artistic, GFDL-1.2, GPL, GPL-2, GPL-3, LGPL
+  gcc-14-base 14.2.0-4ubuntu2~24.04.2              Artistic, GFDL-1.2, GPL, GPL-3, LGPL
+  gcc-x86-64-linux-gnu 4:13.2.0-7ubuntu1           GPL-2
+  git 1:2.43.0-1ubuntu7.5                          Apache-2.0, Artistic, Boost, BSD-3-clause, dlmalloc, EDL-1.0, Expat, GPL, GPL-2, GPL-2+, ISC, LGPL-2, LGPL-2+, LGPL-2.1, LGPL-2.1+, mingw-runtime, Zlib
+  git-man 1:2.43.0-1ubuntu7.5                      Apache-2.0, Artistic, Boost, BSD-3-clause, dlmalloc, EDL-1.0, Expat, GPL, GPL-2, GPL-2+, ISC, LGPL-2, LGPL-2+, LGPL-2.1, LGPL-2.1+, mingw-runtime, Zlib
+  gpgv 2.4.4-2ubuntu17.7                           BSD-3-clause, CC0-1.0, Expat, GPL-2+, GPL-2.0, GPL-3, GPL-3+, LGPL-2.1, LGPL-2.1+, LGPL-3, LGPL-3+, permissive, RFC-Reference, TinySCHEME
+  grep 3.11-4build1                                GPL-3, GPL-3+
+  gzip 1.12-1ubuntu3.2                             FSF-manpages, GFDL-1.3+-no-invariant, GFDL-3, GPL-3, GPL-3+
+  hostname 3.23+nmu2ubuntu2                        GPL-2
+  init-system-helpers 1.66ubuntu1                  BSD-3-clause, GPL-2, GPL-2+
+  iproute2 6.1.0-1ubuntu6.4                        GPL-2
+  jq 1.7.1-3ubuntu0.24.04.4                        CC-BY-3.0, Expat, GPL-2, GPL-2.0+, MIT
+  libacl1 2.3.2-1build1.1                          GPL-2, GPL-2+, LGPL-2+, LGPL-2.1
+  libapt-pkg6.0t64 2.8.4ubuntu0.1                  BSD-3-clause, Expat, GPL-2, GPL-2+
+  libasan8 14.2.0-4ubuntu2~24.04.2                 Artistic, GFDL-1.2, GPL, GPL-3, LGPL
+  libassuan0 2.5.6-1build1                         GAP, GAP~FSF, GPL-2, GPL-2+, GPL-3, GPL-3+, LGPL-2.1, LGPL-2.1+, LGPL-3, LGPL-3+
+  libatomic1 14.2.0-4ubuntu2~24.04.2               Artistic, GFDL-1.2, GPL, GPL-3, LGPL
+  libattr1 1:2.5.2-1ubuntu0.1                      GPL-2, GPL-2+, LGPL-2+, LGPL-2.1
+  libaudit-common 1:3.1.2-2.1ubuntu0.1             GPL-1, GPL-2, LGPL-2.1
+  libaudit1 1:3.1.2-2.1ubuntu0.1                   GPL-1, GPL-2, LGPL-2.1
+  libbinutils 2.42-4ubuntu2.12                     GFDL, GPL, LGPL
+  libblkid1 2.39.3-9ubuntu6.7                      BSD-3-clause, BSD-4-clause, BSLA, GPL-2, GPL-2+, GPL-3, GPL-3+, LGPL, LGPL-2, LGPL-2+, LGPL-2.1, LGPL-2.1+, LGPL-3, LGPL-3+, MIT, public-domain
+  libbpf1 1:1.3.0-2ubuntu0.1                       BSD-2-Clause, BSD-3-Clause, GPL-2, GPL-2+, GPL-2.0, LGPL-2.1
+  libbrotli1 1.1.0-2ubuntu0.1                      MIT
+  libbz2-1.0 1.0.8-5.1ubuntu0.1                    BSD-variant, GPL-2
+  libc-bin 2.39-0ubuntu8.14                        GFDL-1.3, GPL-2, LGPL-2.1
+  libc-dev-bin 2.39-0ubuntu8.14                    GFDL-1.3, GPL-2, LGPL-2.1
+  libc6 2.39-0ubuntu8.14                           GFDL-1.3, GPL-2, LGPL-2.1
+  libc6-dev 2.39-0ubuntu8.14                       GFDL-1.3, GPL-2, LGPL-2.1
+  libcap-ng0 0.8.4-2build2                         GPL-2, GPL-2+, GPL-3, LGPL-2.1, LGPL-2.1+
+  libcap2 1:2.66-5ubuntu2.4                        BSD-3-clause, GPL-2, GPL-2+
+  libcap2-bin 1:2.66-5ubuntu2.4                    BSD-3-clause, GPL-2, GPL-2+
+  libcc1-0 14.2.0-4ubuntu2~24.04.2                 Artistic, GFDL-1.2, GPL, GPL-3, LGPL
+  libcom-err2 1.47.0-2.4~exp1ubuntu4.1             Apache-2, Apache-2.0, BSD-3-Clause, GPL, GPL-2, GPL-2+, ISC, Kazlib, Latex2e, LGPL-2
+  libcrypt-dev 1:4.4.36-4build1                    see its text
+  libcrypt1 1:4.4.36-4build1                       see its text
+  libctf-nobfd0 2.42-4ubuntu2.12                   GFDL, GPL, LGPL
+  libctf0 2.42-4ubuntu2.12                         GFDL, GPL, LGPL
+  libcurl3t64-gnutls 8.5.0-2ubuntu10.17            BSD-3-Clause, BSD-3-clause, BSD-4-Clause-UC, curl, FSFULLR, GPL-2, GPL-2+, GPL-3+, ISC, OLDAP-2.8, X11
+  libcurl4t64 8.5.0-2ubuntu10.17                   BSD-3-Clause, BSD-3-clause, BSD-4-Clause-UC, curl, FSFULLR, GPL-2, GPL-2+, GPL-3+, ISC, OLDAP-2.8, X11
+  libdb5.3t64 5.3.28+dfsg2-7                       Artistic, BSD-3-clause, BSD-3-clause-fjord, GPL, GPL-3, MIT-old, Ms-PL, Sleepycat, Sleepycat and BSD-3-clause, TCL-like, X11, zlib
+  libdebconfclient0 0.271ubuntu3                   BSD-2-Clause, BSD-2-clause, GPL-2, GPL-2+
+  libdpkg-perl 1.22.6ubuntu6.7                     GPL-2, GPL-2+, public-domain-s-s-d
+  libelf1t64 0.190-1.1ubuntu0.2                    BSD-2-clause, GFDL-1.3, GFDL-NIV-1.3, GPL-2, GPL-3, GPL-3+, LGPL-2.1, LGPL-2.1+, LGPL-3
+  liberror-perl 0.17029-2ubuntu0.1                 Artistic, GPL-1, GPL-1+, MIT/X11
+  libexpat1 2.6.1-2ubuntu0.10                      MIT
+  libexpat1-dev 2.6.1-2ubuntu0.10                  MIT
+  libext2fs2t64 1.47.0-2.4~exp1ubuntu4.1           Apache-2, Apache-2.0, BSD-3-Clause, GPL, GPL-2, GPL-2+, ISC, Kazlib, Latex2e, LGPL-2
+  libffi8 3.4.6-1build1                            Expat, GPL, GPL-2+, GPL-3+, public-domain, X11
+  libgcc-13-dev 13.3.0-6ubuntu2~24.04.2            Artistic, GFDL-1.2, GPL, GPL-2, GPL-3, LGPL
+  libgcc-s1 14.2.0-4ubuntu2~24.04.2                Artistic, GFDL-1.2, GPL, GPL-3, LGPL
+  libgcrypt20 1.10.3-2ubuntu0.2                    GPL-2, LGPL
+  libgdbm-compat4t64 1.23-5.1build1                GFDL-NIV-1.3+, GPL-2, GPL-2+, GPL-3, GPL-3+
+  libgdbm6t64 1.23-5.1build1                       GFDL-NIV-1.3+, GPL-2, GPL-2+, GPL-3, GPL-3+
+  libgmp10 2:6.3.0+dfsg-2ubuntu6.1                 GPL-2, GPL-2+, GPL-3, GPL-3+, LGPL-3, LGPL-3+
+  libgnutls30t64 3.8.3-1.1ubuntu3.6                Apache-2.0, BSD-3-Clause, Expat, GFDL-1.3, GPL, GPL-3, GPLv3+, LGPL, LGPL-3, LGPLv2.1+, LGPLv3+_or_GPLv2+
+  libgomp1 14.2.0-4ubuntu2~24.04.2                 Artistic, GFDL-1.2, GPL, GPL-3, LGPL
+  libgpg-error0 1.47-3build2.1                     BSD-3-clause, g10-permissive, GPL-3, GPL-3+, LGPL-2.1, LGPL-2.1+
+  libgprofng0 2.42-4ubuntu2.12                     GFDL, GPL, LGPL
+  libgssapi-krb5-2 1.20.1-6ubuntu2.13              GPL-2
+  libhogweed6t64 3.9.1-2.2build1.1                 Expat, GAP, GPL, GPL-2, GPL-2+, GPL-3+, LGPL, LGPL-2, LGPL-2+, LGPL-3+, public-domain
+  libhwasan0 14.2.0-4ubuntu2~24.04.2               Artistic, GFDL-1.2, GPL, GPL-3, LGPL
+  libidn2-0 2.3.7-2build1.1                        GPL-2, GPL-2+, GPL-3, GPL-3+, LGPL-3, LGPL-3+, Unicode
+  libisl23 0.26-3build1.1                          BSD-2-clause, LGPL-2, LGPL-2.1+, MIT
+  libitm1 14.2.0-4ubuntu2~24.04.2                  Artistic, GFDL-1.2, GPL, GPL-3, LGPL
+  libjansson4 2.14-2build2                         Expat
+  libjq1 1.7.1-3ubuntu0.24.04.4                    CC-BY-3.0, Expat, GPL-2, GPL-2.0+, MIT
+  libk5crypto3 1.20.1-6ubuntu2.13                  GPL-2
+  libkeyutils1 1.6.3-3build1                       GPL-2, GPL-2+, LGPL-2, LGPL-2+
+  libkrb5-3 1.20.1-6ubuntu2.13                     GPL-2
+  libkrb5support0 1.20.1-6ubuntu2.13               GPL-2
+  libldap2 2.6.10+dfsg-0ubuntu0.24.04.1            Beerware, BSD-3-clause, BSD-3-clause-California, BSD-3-clause-variant, BSD-4-clause-California, Expat, Expat-ISC, Expat-UNM, F5, FSF-unlimited, FSF-unlimited and GPL-2+, FSF-unlimited and OpenLDAP-2.8, GPL-2, GPL-2+, GPL-3, GPL-3+, JCG, MIT-XC, NeoSoft-permissive, OpenLDAP-2.8, OpenLDAP-2.8 and Beerware, OpenLDAP-2.8 and BSD-3-clause, OpenLDAP-2.8 and BSD-3-clause-variant, OpenLDAP-2.8 and BSD-4-clause-California, OpenLDAP-2.8 and Expat, OpenLDAP-2.8 and Expat-ISC, OpenLDAP-2.8 and Expat-UNM, OpenLDAP-2.8 and UMich, public-domain, UMich
+  liblsan0 14.2.0-4ubuntu2~24.04.2                 Artistic, GFDL-1.2, GPL, GPL-3, LGPL
+  liblz4-1 1.9.4-1build1.1                         BSD-2-clause, GPL-2, GPL-2+
+  liblzma5 5.6.1+really5.4.5-1ubuntu0.4            Autoconf, config-h, GPL-2, GPL-2+, GPL-3, LGPL-2, LGPL-2.1, LGPL-2.1+, noderivs, PD, PD-debian, permissive-fsf, permissive-nowarranty, probably-PD
+  libmd0 1.1.0-2build1.1                           Beerware, BSD-2-clause, BSD-2-clause-NetBSD, BSD-3-clause, BSD-3-clause-Aaron-D-Gifford, ISC, public-domain-md4, public-domain-md5, public-domain-sha1
+  libmnl0 1.0.5-2build1                            GPL-2, GPL-2+, LGPL-2.1
+  libmount1 2.39.3-9ubuntu6.7                      BSD-3-clause, BSD-4-clause, BSLA, GPL-2, GPL-2+, GPL-3, GPL-3+, LGPL, LGPL-2, LGPL-2+, LGPL-2.1, LGPL-2.1+, LGPL-3, LGPL-3+, MIT, public-domain
+  libmpc3 1.3.1-1build1.1                          LGPL-3
+  libmpfr6 4.2.1-1build1.1                         GFDL-1.2, LGPL-3
+  libncursesw6 6.4+20240113-1ubuntu2.2             BSD-3-clause, MIT/X11, X11
+  libnettle8t64 3.9.1-2.2build1.1                  Expat, GAP, GPL, GPL-2, GPL-2+, GPL-3+, LGPL, LGPL-2, LGPL-2+, LGPL-3+, public-domain
+  libnghttp2-14 1.59.0-1ubuntu0.5                  all-permissive, BSD-2-clause, Expat, GPL-3, GPL-3+, MIT
+  libnpth0t64 1.6-3.1build1                        LGPL-2.1, LGPL-2.1+
+  libnvptxcompiler-13-0 13.0.88-1                  NVIDIA, End User License Agreement of the CUDA Toolkit
+  libnvvm-13-0 13.0.88-1                           NVIDIA, End User License Agreement of the CUDA Toolkit
+  libonig5 6.9.9-1build1                           BSD-2-clause, GPL-2, GPL-2+
+  libp11-kit0 0.25.3-4ubuntu2.2                    Apache-2.0, BSD-3-clause, customFSFUL, customFSFULLRWD, FSFAP, FSFULLR, GPL-2+, GPL-3+, ISC, LGPL-2.1, LGPL-2.1+, X11
+  libpam-modules 1.5.3-5ubuntu5.7                  Beerware, BSD-tcp_wrappers, GPL, GPL-2, GPL-2+, GPL-3, GPL-3+, LGPL-2, LGPL-2+, public-domain
+  libpam-modules-bin 1.5.3-5ubuntu5.7              Beerware, BSD-tcp_wrappers, GPL, GPL-2, GPL-2+, GPL-3, GPL-3+, LGPL-2, LGPL-2+, public-domain
+  libpam-runtime 1.5.3-5ubuntu5.7                  Beerware, BSD-tcp_wrappers, GPL, GPL-2, GPL-2+, GPL-3, GPL-3+, LGPL-2, LGPL-2+, public-domain
+  libpam0g 1.5.3-5ubuntu5.7                        Beerware, BSD-tcp_wrappers, GPL, GPL-2, GPL-2+, GPL-3, GPL-3+, LGPL-2, LGPL-2+, public-domain
+  libpcre2-8-0 10.42-4ubuntu2.2                    BSD-2-clause, BSD-3-clause, BSD-3-clause-Cambridge, public-domain, X11
+  libperl5.38t64 5.38.2-3.2ubuntu0.9               Artistic, Artistic-2, Artistic-dist, BSD-3-clause, BSD-3-clause-GENERIC, BSD-3-clause-with-weird-numbering, BSD-4-clause-POWERDOG, BZIP, CC0-1.0, DONT-CHANGE-THE-GPL, Expat, FSFAP, GPL-1, GPL-1+, GPL-2, GPL-2+, GPL-3+-WITH-BISON-EXCEPTION, LGPL-2.1, REGCOMP, SDBM-PUBLIC-DOMAIN, TEXT-TABS, Unicode, ZLIB
+  libproc2-0 2:4.0.4-4ubuntu3.3                    GPL-2, GPL-2.0+, LGPL-2, LGPL-2.0+, LGPL-2.1, LGPL-2.1+
+  libpsl5t64 0.21.2-1.1build1                      Chromium, gnulib, MIT
+  libpython3.12-dev 3.12.3-1ubuntu0.19             GPL-2
+  libpython3.12-minimal 3.12.3-1ubuntu0.19         GPL-2
+  libpython3.12-stdlib 3.12.3-1ubuntu0.19          GPL-2
+  libpython3.12t64 3.12.3-1ubuntu0.19              GPL-2
+  libquadmath0 14.2.0-4ubuntu2~24.04.2             Artistic, GFDL-1.2, GPL, GPL-3, LGPL
+  libreadline8t64 8.2-4build1                      GFDL, GFDL-NIV-1.3+, GPL-2, GPL-2+, GPL-3, GPL-3+, ISC-no-attribution
+  librtmp1 2.4+20151223.gitfa8646d.1-2build7       GPL-2, LGPL-2.1
+  libsasl2-2 2.1.28+dfsg1-5ubuntu3.2               BSD-2-clause, BSD-2-clause and MIT-CMU, BSD-2.2-clause, BSD-3-clause, BSD-3-Clause-Attribution, BSD-3-Clause-Attribution and IBM-as-is, BSD-3-Clause-Attribution and MIT-Export, BSD-3-clause-JANET, BSD-3-clause-JANET and BSD-3-Clause-Attribution, BSD-3-clause-PADL, BSD-3-clause-PADL and MIT-OpenVision, BSD-4-clause-UC, FSFULLR, FSFULLR and MIT-CMU, GPL-3, GPL-3+, IBM-as-is, MIT-CMU, MIT-Export, MIT-OpenVision, OpenLDAP, RSA-MD
+  libsasl2-modules-db 2.1.28+dfsg1-5ubuntu3.2      BSD-2-clause, BSD-2-clause and MIT-CMU, BSD-2.2-clause, BSD-3-clause, BSD-3-Clause-Attribution, BSD-3-Clause-Attribution and IBM-as-is, BSD-3-Clause-Attribution and MIT-Export, BSD-3-clause-JANET, BSD-3-clause-JANET and BSD-3-Clause-Attribution, BSD-3-clause-PADL, BSD-3-clause-PADL and MIT-OpenVision, BSD-4-clause-UC, FSFULLR, FSFULLR and MIT-CMU, GPL-3, GPL-3+, IBM-as-is, MIT-CMU, MIT-Export, MIT-OpenVision, OpenLDAP, RSA-MD
+  libseccomp2 2.5.5-1ubuntu3.1                     LGPL-2.1
+  libselinux1 3.5-2ubuntu2.1                       GPL-2, public-domain
+  libsemanage-common 3.5-1build5                   GPL-2, LGPL-2.1, LGPL-2.1+
+  libsemanage2 3.5-1build5                         GPL-2, LGPL-2.1, LGPL-2.1+
+  libsepol2 3.5-2build1                            GPL-2, GPL-2+, LGPL-2.1, LGPL-2.1+, Zlib
+  libsframe1 2.42-4ubuntu2.12                      GFDL, GPL, LGPL
+  libsmartcols1 2.39.3-9ubuntu6.7                  BSD-3-clause, BSD-4-clause, BSLA, GPL-2, GPL-2+, GPL-3, GPL-3+, LGPL, LGPL-2, LGPL-2+, LGPL-2.1, LGPL-2.1+, LGPL-3, LGPL-3+, MIT, public-domain
+  libsqlite3-0 3.45.1-1ubuntu2.12                  GPL-2, GPL-2+, public-domain
+  libss2 1.47.0-2.4~exp1ubuntu4.1                  Apache-2, Apache-2.0, BSD-3-Clause, GPL, GPL-2, GPL-2+, ISC, Kazlib, Latex2e, LGPL-2
+  libssh-4 0.10.6-2ubuntu0.6                       BSD-2-clause, BSD-3-clause, LGPL-2.1, LGPL-2.1+~OpenSSL, public-domain
+  libssl-dev 3.0.13-0ubuntu3.18                    Apache-2.0, Artistic, GPL-1, GPL-1+
+  libssl3t64 3.0.13-0ubuntu3.18                    Apache-2.0, Artistic, GPL-1, GPL-1+
+  libstdc++-13-dev 13.3.0-6ubuntu2~24.04.2         Artistic, GFDL-1.2, GPL, GPL-2, GPL-3, LGPL
+  libstdc++6 14.2.0-4ubuntu2~24.04.2               Artistic, GFDL-1.2, GPL, GPL-3, LGPL
+  libsystemd0 255.4-1ubuntu8.19                    CC0-1.0, Expat, GPL-2, GPL-2+, LGPL-2.1, LGPL-2.1+, public-domain
+  libtasn1-6 4.19.0-3ubuntu0.24.04.2               GFDL-1.3, GPL-3, LGPL, LGPL-2.1
+  libtinfo6 6.4+20240113-1ubuntu2.2                BSD-3-clause, MIT/X11, X11
+  libtsan2 14.2.0-4ubuntu2~24.04.2                 Artistic, GFDL-1.2, GPL, GPL-3, LGPL
+  libubsan1 14.2.0-4ubuntu2~24.04.2                Artistic, GFDL-1.2, GPL, GPL-3, LGPL
+  libudev1 255.4-1ubuntu8.19                       CC0-1.0, Expat, GPL-2, GPL-2+, LGPL-2.1, LGPL-2.1+, public-domain
+  libunistring5 1.1-2build1.1                      FreeSoftware, GFDL-1.2, GFDL-NIV-1.2+, GPL-2, GPL-2+, GPL-3, GPL-3+, LGPL-3, LGPL-3+, X11
+  libuuid1 2.39.3-9ubuntu6.7                       BSD-3-clause, BSD-4-clause, BSLA, GPL-2, GPL-2+, GPL-3, GPL-3+, LGPL, LGPL-2, LGPL-2+, LGPL-2.1, LGPL-2.1+, LGPL-3, LGPL-3+, MIT, public-domain
+  libxtables12 1.8.10-3ubuntu2                     Artistic, custom, GPL-2, GPL-2+
+  libxxhash0 0.8.2-2build1                         BSD-2-clause, GPL-2, GPL-2+
+  libzstd1 1.5.5+dfsg2-2ubuntu0.1                  BSD-3-clause, Expat, GPL-2, zlib
+  linux-libc-dev 6.8.0-163.163                     GPL-2
+  login 1:4.13+dfsg1-4ubuntu3.2                    BSD-3-clause, GPL-1, GPL-2, GPL-2+, public-domain
+  logsave 1.47.0-2.4~exp1ubuntu4.1                 Apache-2, Apache-2.0, BSD-3-Clause, GPL, GPL-2, GPL-2+, ISC, Kazlib, Latex2e, LGPL-2
+  lto-disabled-list 47                             GPL-2, GPL-2+
+  make 4.3-4.1build2                               GPL-3, GPL-3+
+  mawk 1.3.4.20240123-1build1                      CC-BY-3.0, GPL-2, GPL-2.0-only, X11
+  media-types 10.1.0                               ad-hoc
+  mount 2.39.3-9ubuntu6.7                          BSD-3-clause, BSD-4-clause, BSLA, GPL-2, GPL-2+, GPL-3, GPL-3+, LGPL, LGPL-2, LGPL-2+, LGPL-2.1, LGPL-2.1+, LGPL-3, LGPL-3+, MIT, public-domain
+  ncurses-base 6.4+20240113-1ubuntu2.2             BSD-3-clause, MIT/X11, X11
+  ncurses-bin 6.4+20240113-1ubuntu2.2              BSD-3-clause, MIT/X11, X11
+  netbase 6.4                                      GPL-2
+  openssl 3.0.13-0ubuntu3.18                       Apache-2.0, Artistic, GPL-1, GPL-1+
+  passwd 1:4.13+dfsg1-4ubuntu3.2                   BSD-3-clause, GPL-1, GPL-2, GPL-2+, public-domain
+  patch 2.7.6-7ubuntu0.24.04.2                     GPL
+  perl 5.38.2-3.2ubuntu0.9                         Artistic, Artistic-2, Artistic-dist, BSD-3-clause, BSD-3-clause-GENERIC, BSD-3-clause-with-weird-numbering, BSD-4-clause-POWERDOG, BZIP, CC0-1.0, DONT-CHANGE-THE-GPL, Expat, FSFAP, GPL-1, GPL-1+, GPL-2, GPL-2+, GPL-3+-WITH-BISON-EXCEPTION, LGPL-2.1, REGCOMP, SDBM-PUBLIC-DOMAIN, TEXT-TABS, Unicode, ZLIB
+  perl-base 5.38.2-3.2ubuntu0.9                    Artistic, Artistic-2, Artistic-dist, BSD-3-clause, BSD-3-clause-GENERIC, BSD-3-clause-with-weird-numbering, BSD-4-clause-POWERDOG, BZIP, CC0-1.0, DONT-CHANGE-THE-GPL, Expat, FSFAP, GPL-1, GPL-1+, GPL-2, GPL-2+, GPL-3+-WITH-BISON-EXCEPTION, LGPL-2.1, REGCOMP, SDBM-PUBLIC-DOMAIN, TEXT-TABS, Unicode, ZLIB
+  perl-modules-5.38 5.38.2-3.2ubuntu0.9            Artistic, Artistic-2, Artistic-dist, BSD-3-clause, BSD-3-clause-GENERIC, BSD-3-clause-with-weird-numbering, BSD-4-clause-POWERDOG, BZIP, CC0-1.0, DONT-CHANGE-THE-GPL, Expat, FSFAP, GPL-1, GPL-1+, GPL-2, GPL-2+, GPL-3+-WITH-BISON-EXCEPTION, LGPL-2.1, REGCOMP, SDBM-PUBLIC-DOMAIN, TEXT-TABS, Unicode, ZLIB
+  procps 2:4.0.4-4ubuntu3.3                        GPL-2, GPL-2.0+, LGPL-2, LGPL-2.0+, LGPL-2.1, LGPL-2.1+
+  psmisc 23.7-1build1                              GPL-2, GPL-2+
+  python3.12 3.12.3-1ubuntu0.19                    GPL-2
+  python3.12-dev 3.12.3-1ubuntu0.19                GPL-2
+  python3.12-minimal 3.12.3-1ubuntu0.19            GPL-2
+  readline-common 8.2-4build1                      GFDL, GFDL-NIV-1.3+, GPL-2, GPL-2+, GPL-3, GPL-3+, ISC-no-attribution
+  rpcsvc-proto 1.4.2-0ubuntu7                      BSD-3-clause, GPL-2, GPL-2+-autoconf-exception, GPL-3, GPL-3+-autoconf-exception, MIT, permissive-autoconf-m4, permissive-autoconf-m4-no-warranty, permissive-configure, permissive-fsf, permissive-makefile-in
+  sed 4.9-2ubuntu0.24.04.1                         BSD-4-clause-UC, BSL-1, GFDL-1.3, GFDL-NIV-1.3+, GPL-3, GPL-3+, GPL-3+ and ISC, ISC, pcre, X11
+  sensible-utils 0.0.22                            All-permissive, BSD-2-clause, configure, GPL-2, GPL-2+, installsh
+  sysvinit-utils 3.08-6ubuntu3                     GPL-2, GPL-2.0, GPL-2.0+, GPL-3, GPL-3.0, LGPL-2.1, LGPL-2.1+
+  tar 1.35+dfsg-3ubuntu0.5                         GPL-2, GPL-2+, GPL-3, GPL-3+, LGPL-2.1, LGPL-2.1+, LGPL-3, LGPL-3+
+  tzdata 2026f-0ubuntu0.24.04.1                    ICU, public-domain
+  ubuntu-keyring 2023.11.28.1                      GPL
+  unminimize 0.2.1                                 GPL-2, GPL-2.0+
+  util-linux 2.39.3-9ubuntu6.7                     BSD-3-clause, BSD-4-clause, BSLA, GPL-2, GPL-2+, GPL-3, GPL-3+, LGPL, LGPL-2, LGPL-2+, LGPL-2.1, LGPL-2.1+, LGPL-3, LGPL-3+, MIT, public-domain
+  xz-utils 5.6.1+really5.4.5-1ubuntu0.4            Autoconf, config-h, GPL-2, GPL-2+, GPL-3, LGPL-2, LGPL-2.1, LGPL-2.1+, noderivs, PD, PD-debian, permissive-fsf, permissive-nowarranty, probably-PD
+  zlib1g 1:1.3.dfsg-3.1ubuntu2.3                   Zlib
+  zlib1g-dev 1:1.3.dfsg-3.1ubuntu2.3               Zlib
+
+
+Whole files of others outside these packages:
+
+  /usr/local/bin/uv
+  /opt/flliper/exl3-ext/LICENSE
+  /opt/flliper/exl3-ext/exllamav3_ext.cpython-312-x86_64-linux-gnu.so
+  /opt/flliper/ffmpeg/lib/libavcodec.so.62.28.104
+  /opt/flliper/ffmpeg/lib/libavdevice.so.62.3.104
+  /opt/flliper/ffmpeg/lib/libavfilter.so.11.14.104
+  /opt/flliper/ffmpeg/lib/libavformat.so.62.12.104
+  /opt/flliper/ffmpeg/lib/libavutil.so.60.26.104
+  /opt/flliper/ffmpeg/lib/libswresample.so.6.3.104
+  /opt/flliper/ffmpeg/lib/libswscale.so.9.5.104
+  /opt/flliper/ffmpeg/LICENSE.txt

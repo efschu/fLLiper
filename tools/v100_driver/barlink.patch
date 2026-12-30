@@ -1,0 +1,641 @@
+barlink.patch -- two additions to the source part of NVIDIA's closed 580 driver, applied by rename.sh. SPDX-License-Identifier: MIT
+
+With them the V100 cards and the RTX cards, which run under different drivers, copy straight into each other's memory over PCIe:
+
+1. nvidia/os-mlock.c: a V100 may write to and read from another card's memory window. CUDA registers the window (cudaHostRegister with IoMemory)
+   and the driver has to find out its address. Since Linux 6.10 the kernel's function for this is open to GPL modules only, and this module is
+   none. For a window mapped from /sys/bus/pci/devices/<card>/resource<N> the address stands in the mapping itself, and it is read there.
+2. nvidia/nv-p2p.c, nvidia/nv.c, common/inc/nv-ioctl-nvv-barlink.h: another card may write to and read from V100 memory. Two calls on
+   /dev/nvidia_vctl pin memory of the calling process into the V100's window and let it go again, through nvidia_p2p_get_pages(), the
+   driver's own function for GPUDirect RDMA. How a pin ends when the memory goes first is taken from NVIDIA's gdrcopy (MIT).
+
+The lines without + or - are from NVIDIA's files, which are under the MIT licence.
+
+diff --git a/common/inc/nv-ioctl-nvv-barlink.h b/common/inc/nv-ioctl-nvv-barlink.h
+new file mode 100644
+index 0000000..6474e35
+--- /dev/null
++++ b/common/inc/nv-ioctl-nvv-barlink.h
+@@ -0,0 +1,76 @@
++/*
++ * SPDX-FileCopyrightText: Copyright (c) 2026 the fLLiper contributors
++ * SPDX-License-Identifier: MIT
++ *
++ * nvidia_v barlink BAR1: let a GPU on ANOTHER driver (an RTX card on the open
++ * module) DMA into V100 VRAM through the V100's BAR1.
++ *
++ * The open driver does this with a dma-buf export (nv-dmabuf.c) plus an
++ * importer that triggers the BAR1 mapping. In the proprietary flavour
++ * nv-dmabuf.c is a stub (README 45B: "DMABUF support for CUDA allocations"
++ * is open-only) and the dma_buf_* API is EXPORT_SYMBOL_GPL, so that route is
++ * closed. The GPUDirect RDMA API that IS available and supported on Tesla
++ * (nvidia_p2p_get_pages, nv-p2p.c) pins the allocation and maps it into BAR1;
++ * its page table carries the BAR1 bus addresses. These two escapes expose
++ * exactly that to the process that owns the CUDA allocation:
++ *
++ *   NV_ESC_NVV_BAR1_PIN    va/length (64 KiB aligned, CUDA VA of THIS process)
++ *                          -> handle, BAR1 bus address runs, GPU UUID
++ *   NV_ESC_NVV_BAR1_UNPIN  handle
++ *
++ * Issue them on an fd of /dev/nvidia_vctl. Pins are released on unpin, on
++ * close of that fd, or when RM frees the memory (free callback; the BAR1
++ * range is dead afterwards).
++ *
++ * The peer process then mmaps the V100's sysfs resource1_wc at
++ * (bus_addr - BAR1 start) and registers the slice with
++ * cudaHostRegister(..., cudaHostRegisterIoMemory) on ITS GPU.
++ */
++
++#ifndef NV_IOCTL_NVV_BARLINK_H
++#define NV_IOCTL_NVV_BARLINK_H
++
++#include <nv-ioctl-numbers.h>
++#include <nvtypes.h>
++
++#define NV_ESC_NVV_BAR1_PIN     (NV_IOCTL_BASE + 40)
++#define NV_ESC_NVV_BAR1_UNPIN   (NV_IOCTL_BASE + 41)
++
++typedef struct nv_nvv_bar1_range
++{
++    NvU64 bus_addr  NV_ALIGN_BYTES(8);   /* BAR1 bus address (iommu=pt: == CPU phys) */
++    NvU64 size      NV_ALIGN_BYTES(8);   /* bytes */
++} nv_nvv_bar1_range_t;
++
++typedef struct nv_ioctl_nvv_bar1_pin
++{
++    /* in */
++    NvU64 va          NV_ALIGN_BYTES(8); /* CUDA VA, 64 KiB aligned          */
++    NvU64 length      NV_ALIGN_BYTES(8); /* bytes, multiple of 64 KiB         */
++    NvP64 ranges      NV_ALIGN_BYTES(8); /* user array of nv_nvv_bar1_range_t */
++    NvU32 ranges_cap;                    /* elements in ranges (0 = none)     */
++    NvU32 flags;                         /* must be 0                         */
++    /* out */
++    NvU64 handle      NV_ALIGN_BYTES(8);
++    NvU64 bar1_first  NV_ALIGN_BYTES(8); /* bus address of the first page     */
++    NvU32 page_size;                     /* bytes per entry                   */
++    NvU32 entries;                       /* pages                             */
++    NvU32 num_ranges;                    /* contiguous runs (may > ranges_cap)*/
++    NvS32 status;                        /* 0 or -errno                       */
++    NvU8  gpu_uuid[16];
++} nv_ioctl_nvv_bar1_pin_t;
++
++typedef struct nv_ioctl_nvv_bar1_unpin
++{
++    NvU64 handle      NV_ALIGN_BYTES(8);
++    NvS32 status;                        /* 0 or -errno                       */
++    NvU32 pad0;
++} nv_ioctl_nvv_bar1_unpin_t;
++
++#if defined(__KERNEL__)
++int  nvv_bar1_pin(void *owner, nv_ioctl_nvv_bar1_pin_t *params);
++int  nvv_bar1_unpin(void *owner, NvU64 handle);
++void nvv_bar1_release_owner(void *owner);
++#endif
++
++#endif /* NV_IOCTL_NVV_BARLINK_H */
+diff --git a/nvidia/nv-p2p.c b/nvidia/nv-p2p.c
+index bc4ff36..b6c78e4 100644
+--- a/nvidia/nv-p2p.c
++++ b/nvidia/nv-p2p.c
+@@ -31,6 +31,7 @@
+ #include "rmp2pdefines.h"
+ 
+ #include "nvmisc.h"
++#include "nv-ioctl-nvv-barlink.h"   /* nvidia_v barlink BAR1 pin */
+ 
+ typedef enum nv_p2p_page_table_type {
+     NV_P2P_PAGE_TABLE_TYPE_NON_PERSISTENT = 0,
+@@ -1025,3 +1026,281 @@ void nvidia_p2p_put_rsync_registers(
+ }
+ 
+ NV_EXPORT_SYMBOL(nvidia_p2p_put_rsync_registers);
++
++/*
++ * ---------------------------------------------------------------------------
++ * nvidia_v barlink BAR1 pin (NV_ESC_NVV_BAR1_PIN / _UNPIN, see
++ * nv-ioctl-nvv-barlink.h).
++ *
++ * A thin, userspace-reachable wrapper around nvidia_p2p_get_pages(): the
++ * GPUDirect RDMA path that RM supports on Tesla parts. RM resolves the VA in
++ * the clients of the CALLING process (RmP2PGetInfoWithoutToken ->
++ * CliNextThirdPartyP2PInfoWithPid, gpu/bus/p2p.c), maps the allocation into
++ * BAR1 (kbusMapFbAperture_HAL) and returns the BAR1 bus addresses in the page
++ * table. Nothing in the binary RM is changed.
++ *
++ * Revocation handling is taken over from NVIDIA gdrcopy (gdrdrv.c,
++ * gdrdrv_get_pages_free_callback / gdr_free_mr_unlocked, MIT):
++ *   - the free callback (RM is freeing the memory) only marks the pin dead
++ *     under the per-pin semaphore; RM frees the page table itself
++ *     (nv_p2p_free_platform_data), so the callback must not call put_pages;
++ *   - unpin takes the table under the semaphore, drops the semaphore, then
++ *     calls nvidia_p2p_put_pages(); if a callback is in flight it holds the
++ *     RM lock, put_pages waits for it and returns OK (NOT_FOUND is mapped to
++ *     OK in nv_p2p_put_pages), so freeing the pin afterwards is safe.
++ * The global list lock is never held while calling into RM.
++ * ---------------------------------------------------------------------------
++ */
++typedef struct nvv_bar1_pin
++{
++    struct list_head              list;
++    void                         *owner;   /* nv_linux_file_private_t * */
++    NvU64                         handle;
++    NvU64                         va;
++    NvU64                         length;
++    struct rw_semaphore           sem;
++    struct nvidia_p2p_page_table *page_table; /* NULL once revoked/unpinned */
++    NvBool                        revoked;
++} nvv_bar1_pin_t;
++
++static LIST_HEAD(nvv_bar1_pins);
++static DEFINE_MUTEX(nvv_bar1_pins_lock);
++static NvU64 nvv_bar1_next_handle = 1;
++static atomic_t nvv_bar1_live = ATOMIC_INIT(0);
++
++static NvU32 nvv_bar1_page_bytes(NvU32 page_size_type)
++{
++    switch (page_size_type)
++    {
++        case NVIDIA_P2P_PAGE_SIZE_4KB:   return 4u << 10;
++        case NVIDIA_P2P_PAGE_SIZE_64KB:  return 64u << 10;
++        case NVIDIA_P2P_PAGE_SIZE_128KB: return 128u << 10;
++        default:                         return 0;
++    }
++}
++
++static void nvv_bar1_pin_free_callback(void *data)
++{
++    nvv_bar1_pin_t *pin = data;
++
++    down_write(&pin->sem);
++    pin->page_table = NULL;
++    pin->revoked = NV_TRUE;
++    up_write(&pin->sem);
++
++    nv_printf(NV_DBG_ERRORS,
++        "NVRM: nvidia_v barlink: BAR1 pin %llu (va 0x%llx len 0x%llx) revoked "
++        "by RM (memory freed); peers must stop using it\n",
++        pin->handle, pin->va, pin->length);
++}
++
++static void nvv_bar1_unpin_one(nvv_bar1_pin_t *pin)
++{
++    struct nvidia_p2p_page_table *page_table;
++    int rc = 0;
++
++    down_write(&pin->sem);
++    page_table = pin->page_table;
++    pin->page_table = NULL;
++    up_write(&pin->sem);
++
++    if (page_table != NULL)
++    {
++        rc = nvidia_p2p_put_pages(0, 0, pin->va, page_table);
++    }
++
++    nv_printf(NV_DBG_ERRORS,
++        "NVRM: nvidia_v barlink: BAR1 unpin %llu (va 0x%llx len 0x%llx)%s rc=%d, live %d\n",
++        pin->handle, pin->va, pin->length,
++        pin->revoked ? " [was revoked]" : "", rc,
++        atomic_dec_return(&nvv_bar1_live));
++
++    NV_KFREE(pin, sizeof(*pin));
++}
++
++int nvv_bar1_pin(void *owner, nv_ioctl_nvv_bar1_pin_t *params)
++{
++    nvv_bar1_pin_t *pin = NULL;
++    struct nvidia_p2p_page_table *page_table = NULL;
++    nv_nvv_bar1_range_t *kranges = NULL;
++    NvU32 kcap, runs = 0, page_bytes, i;
++    NvU64 run_start = 0, run_len = 0;
++    int rc;
++
++    params->handle = 0;
++    params->num_ranges = 0;
++
++    if ((params->flags != 0) || (params->length == 0) ||
++        !NV_IS_ALIGNED64(params->va, NVRM_P2P_PAGESIZE_BIG_64K) ||
++        !NV_IS_ALIGNED64(params->length, NVRM_P2P_PAGESIZE_BIG_64K))
++    {
++        return -EINVAL;
++    }
++
++    NV_KMALLOC(pin, sizeof(*pin));
++    if (pin == NULL)
++        return -ENOMEM;
++
++    memset(pin, 0, sizeof(*pin));
++    INIT_LIST_HEAD(&pin->list);
++    init_rwsem(&pin->sem);
++    pin->owner  = owner;
++    pin->va     = params->va;
++    pin->length = params->length;
++
++    // Same ordering as gdrdrv: hold the semaphore across get_pages so an
++    // early free callback waits until the pin is fully set up.
++    down_write(&pin->sem);
++    rc = nvidia_p2p_get_pages(0, 0, params->va, params->length, &page_table,
++                              nvv_bar1_pin_free_callback, pin);
++    if (rc != 0)
++    {
++        up_write(&pin->sem);
++        nv_printf(NV_DBG_ERRORS,
++            "NVRM: nvidia_v barlink: BAR1 pin va 0x%llx len 0x%llx failed rc=%d "
++            "(VA not a CUDA allocation of this process, or no third-party P2P "
++            "object: cuMemCreate needs gpuDirectRDMACapable=1)\n",
++            params->va, params->length, rc);
++        NV_KFREE(pin, sizeof(*pin));
++        return rc;
++    }
++    pin->page_table = page_table;
++
++    page_bytes = nvv_bar1_page_bytes(page_table->page_size);
++    params->page_size  = page_bytes;
++    params->entries    = page_table->entries;
++    params->bar1_first = (page_table->entries > 0) ?
++                         page_table->pages[0]->physical_address : 0;
++    memset(params->gpu_uuid, 0, sizeof(params->gpu_uuid));
++    if (page_table->gpu_uuid != NULL)
++        memcpy(params->gpu_uuid, page_table->gpu_uuid, sizeof(params->gpu_uuid));
++
++    // Collect contiguous BAR1 runs into a kernel buffer while the table is
++    // guaranteed alive (semaphore held); copy to user only after dropping it,
++    // so a page fault in copy_to_user can never wait on RM while a free
++    // callback waits on us.
++    kcap = params->ranges_cap;
++    if (kcap > page_table->entries)
++        kcap = page_table->entries;
++    if ((kcap != 0) && (NvP64_VALUE(params->ranges) != NULL))
++    {
++        if (os_alloc_mem((void **)&kranges, (NvU64)kcap * sizeof(*kranges)) != NV_OK)
++            kranges = NULL;
++    }
++
++    for (i = 0; i < page_table->entries; i++)
++    {
++        NvU64 addr = page_table->pages[i]->physical_address;
++
++        if ((run_len != 0) && (addr == run_start + run_len))
++        {
++            run_len += page_bytes;
++            continue;
++        }
++        if (run_len != 0)
++        {
++            if ((kranges != NULL) && (runs < kcap))
++            {
++                kranges[runs].bus_addr = run_start;
++                kranges[runs].size     = run_len;
++            }
++            runs++;
++        }
++        run_start = addr;
++        run_len   = page_bytes;
++    }
++    if (run_len != 0)
++    {
++        if ((kranges != NULL) && (runs < kcap))
++        {
++            kranges[runs].bus_addr = run_start;
++            kranges[runs].size     = run_len;
++        }
++        runs++;
++    }
++    up_write(&pin->sem);
++
++    rc = 0;
++    if (kranges != NULL)
++    {
++        NvU32 n = (runs < kcap) ? runs : kcap;
++
++        if (NV_COPY_TO_USER(NvP64_VALUE(params->ranges), kranges,
++                            (NvU64)n * sizeof(*kranges)))
++        {
++            rc = -EFAULT;
++        }
++        os_free_mem(kranges);
++    }
++    else if ((kcap != 0) && (NvP64_VALUE(params->ranges) != NULL))
++    {
++        rc = -ENOMEM;
++    }
++
++    atomic_inc(&nvv_bar1_live);
++
++    if (rc != 0)
++    {
++        nvv_bar1_unpin_one(pin);
++        return rc;
++    }
++
++    mutex_lock(&nvv_bar1_pins_lock);
++    pin->handle = nvv_bar1_next_handle++;
++    list_add_tail(&pin->list, &nvv_bar1_pins);
++    mutex_unlock(&nvv_bar1_pins_lock);
++
++    params->handle     = pin->handle;
++    params->num_ranges = runs;
++
++    nv_printf(NV_DBG_ERRORS,
++        "NVRM: nvidia_v barlink: BAR1 pin %llu va 0x%llx len 0x%llx -> bar1 0x%llx, "
++        "%u x %u B in %u run(s), live %d\n",
++        pin->handle, pin->va, pin->length, params->bar1_first,
++        params->entries, page_bytes, runs, atomic_read(&nvv_bar1_live));
++
++    return 0;
++}
++
++int nvv_bar1_unpin(void *owner, NvU64 handle)
++{
++    nvv_bar1_pin_t *pin, *found = NULL;
++
++    mutex_lock(&nvv_bar1_pins_lock);
++    list_for_each_entry(pin, &nvv_bar1_pins, list)
++    {
++        if ((pin->handle == handle) && (pin->owner == owner))
++        {
++            list_del_init(&pin->list);
++            found = pin;
++            break;
++        }
++    }
++    mutex_unlock(&nvv_bar1_pins_lock);
++
++    if (found == NULL)
++        return -ENOENT;
++
++    nvv_bar1_unpin_one(found);
++    return 0;
++}
++
++void nvv_bar1_release_owner(void *owner)
++{
++    nvv_bar1_pin_t *pin, *tmp;
++    LIST_HEAD(mine);
++
++    mutex_lock(&nvv_bar1_pins_lock);
++    list_for_each_entry_safe(pin, tmp, &nvv_bar1_pins, list)
++    {
++        if (pin->owner == owner)
++            list_move_tail(&pin->list, &mine);
++    }
++    mutex_unlock(&nvv_bar1_pins_lock);
++
++    list_for_each_entry_safe(pin, tmp, &mine, list)
++    {
++        list_del_init(&pin->list);
++        nvv_bar1_unpin_one(pin);
++    }
++}
+diff --git a/nvidia/nv.c b/nvidia/nv.c
+index 06959ea..875c258 100644
+--- a/nvidia/nv.c
++++ b/nvidia/nv.c
+@@ -55,6 +55,7 @@
+ #include "nv-pat.h"
+ #include "nv-dmabuf.h"
+ #include "nv-caps-imex.h"
++#include "nv-ioctl-nvv-barlink.h"   /* nvidia_v barlink BAR1 pin */
+ 
+ /*
+  * Commit aefb2f2e619b ("x86/bugs: Rename CONFIG_RETPOLINE =>
+@@ -2747,6 +2748,41 @@ unlock:
+             break;
+         }
+ 
++        /* nvidia_v barlink BAR1: pin V100 memory into BAR1 for peers on other drivers */
++        case NV_ESC_NVV_BAR1_PIN:
++        {
++            nv_ioctl_nvv_bar1_pin_t *params = arg_copy;
++
++            NV_CTL_DEVICE_ONLY(nv);
++
++            if (arg_size != sizeof(nv_ioctl_nvv_bar1_pin_t))
++            {
++                status = -EINVAL;
++                goto done;
++            }
++
++            params->status = nvv_bar1_pin(nvlfp, params);
++            status = params->status;
++            break;
++        }
++
++        case NV_ESC_NVV_BAR1_UNPIN:
++        {
++            nv_ioctl_nvv_bar1_unpin_t *params = arg_copy;
++
++            NV_CTL_DEVICE_ONLY(nv);
++
++            if (arg_size != sizeof(nv_ioctl_nvv_bar1_unpin_t))
++            {
++                status = -EINVAL;
++                goto done;
++            }
++
++            params->status = nvv_bar1_unpin(nvlfp, params->handle);
++            status = params->status;
++            break;
++        }
++
+         default:
+             rmStatus = rm_ioctl(sp, nv, &nvlfp->nvfp, arg_cmd, arg_copy, arg_size);
+             status = ((rmStatus == NV_OK) ? 0 : -EINVAL);
+@@ -3102,6 +3138,10 @@ nvidia_ctl_close(
+ 
+     nv_printf(NV_DBG_INFO, "NVRM: nvidia_ctl_close\n");
+ 
++    // nvidia_v barlink: drop BAR1 pins taken through this fd (before RM
++    // tears down anything; put_pages needs no client of this fd).
++    nvv_bar1_release_owner(nvlfp);
++
+     down(&nvl->ldata_lock);
+     if (atomic64_dec_and_test(&nvl->usage_count))
+     {
+diff --git a/nvidia/os-mlock.c b/nvidia/os-mlock.c
+index 36d6739..aefc401 100644
+--- a/nvidia/os-mlock.c
++++ b/nvidia/os-mlock.c
+@@ -26,17 +26,163 @@
+ #include "os-interface.h"
+ #include "nv-linux.h"
+ 
++#include <linux/fs.h>       /* nvidia_v barlink: struct file / f_path      */
++#include <linux/dcache.h>   /* nvidia_v barlink: dget_parent(), dput()      */
++
+ #if defined(NVCPU_FAMILY_X86) && defined(NV_FOLL_LONGTERM_PRESENT) && \
+     (defined(NV_PIN_USER_PAGES_HAS_ARGS_VMAS) ||                      \
+      defined(NV_GET_USER_PAGES_HAS_VMAS_ARG))
+ #define NV_NUM_PIN_PAGES_PER_ITERATION 0x80000
+ #endif
+ 
++/*
++ * nvidia_v barlink BAR1: PFN lookup for PCI sysfs resource mappings.
++ *
++ * Why: os_lookup_user_io_memory() is the kernel half of
++ * cudaHostRegister(..., cudaHostRegisterIoMemory). barlink hands it a slice
++ * of a PEER GPU's /sys/bus/pci/devices/<bdf>/resource1_wc (that GPU's BAR1),
++ * so this V100 can DMA straight into the peer's VRAM. Since kernel 6.10
++ * follow_pfn() is gone and its successor follow_pfnmap_start() is
++ * EXPORT_SYMBOL_GPL, which the proprietary flavour may not use; stock
++ * nv_follow_flavors() therefore always failed here and every IoMemory
++ * registration ended with NV_ERR_INVALID_ADDRESS (seen on 6.17).
++ *
++ * How (no GPL-only symbol involved): pci_mmap_resource_range()
++ * (drivers/pci/mmap.c, v6.17 line 45) does
++ *     vma->vm_pgoff += pci_resource_start(pdev, bar) >> PAGE_SHIFT;
++ * before io_remap_pfn_range(vma, vm_start, vma->vm_pgoff, ...), so for these
++ * VMAs vm_pgoff IS the PFN of vm_start, and VMA splits keep it consistent.
++ * We only trust that for a VMA whose file is a sysfs "resource<N>" or
++ * "resource<N>_wc" node of a PCI device and only if the resulting address
++ * lies inside that BAR. Anything else keeps failing exactly as before.
++ *
++ * Which peers: any PCI memory BAR (cards on the open driver, any
++ * other vendor's device). The RM guard osCheckGpuBarsOverlapAddrRange() in
++ * nv-kernel.o still rejects BARs of GPUs attached to THIS driver (i.e. the
++ * other V100) -- that check is in the binary RM and is not touched here.
++ *
++ * Default ON (nvv_barlink_io_pfn=1); 0 restores the stock behaviour.
++ */
++static int nvv_barlink_io_pfn = 1;
++module_param(nvv_barlink_io_pfn, int, 0644);
++MODULE_PARM_DESC(nvv_barlink_io_pfn,
++    "barlink: resolve IoMemory PFNs of PCI sysfs resource mappings without GPL symbols (1=on, default)");
++
++static atomic64_t nvv_barlink_io_registrations = ATOMIC64_INIT(0);
++
++static int nvv_pci_sysfs_resource_pfn(struct vm_area_struct *vma,
++                                      unsigned long address,
++                                      unsigned long *pfn)
++{
++    struct dentry *dentry, *parent;
++    struct pci_dev *pdev;
++    unsigned int domain, bus, slot, func, bar;
++    char expect[24], expect_wc[24];
++    resource_size_t start, len, phys;
++    unsigned long p;
++    int rc = -1;
++
++    if (!nvv_barlink_io_pfn || (vma->vm_file == NULL))
++        return -1;
++
++    if ((vma->vm_flags & (VM_IO | VM_PFNMAP)) != (VM_IO | VM_PFNMAP))
++        return -1;
++
++    if ((address < vma->vm_start) || (address >= vma->vm_end))
++        return -1;
++
++    dentry = vma->vm_file->f_path.dentry;
++    if (sscanf(dentry->d_name.name, "resource%u", &bar) != 1)
++        return -1;
++    if (bar >= PCI_STD_NUM_BARS)
++        return -1;
++    snprintf(expect, sizeof(expect), "resource%u", bar);
++    snprintf(expect_wc, sizeof(expect_wc), "resource%u_wc", bar);
++    if ((strcmp(dentry->d_name.name, expect) != 0) &&
++        (strcmp(dentry->d_name.name, expect_wc) != 0))
++        return -1;
++
++    parent = dget_parent(dentry);
++    if (sscanf(parent->d_name.name, "%x:%x:%x.%x",
++               &domain, &bus, &slot, &func) != 4)
++    {
++        dput(parent);
++        return -1;
++    }
++    dput(parent);
++
++    pdev = pci_get_domain_bus_and_slot(domain, bus, PCI_DEVFN(slot, func));
++    if (pdev == NULL)
++        return -1;
++
++    if ((pci_resource_flags(pdev, bar) & IORESOURCE_MEM) == 0)
++        goto out;
++
++    start = pci_resource_start(pdev, bar);
++    len   = pci_resource_len(pdev, bar);
++    p     = vma->vm_pgoff + ((address - vma->vm_start) >> PAGE_SHIFT);
++    phys  = (resource_size_t)p << PAGE_SHIFT;
++
++    if ((len == 0) || (phys < start) || (phys >= start + len))
++        goto out;
++
++    *pfn = p;
++    rc = 0;
++
++out:
++    pci_dev_put(pdev);
++    return rc;
++}
++
++/*
++ * The same for all pages of a registration at once: the first and the last
++ * one are looked up. Both lie in this VMA and in one BAR, and between them
++ * the PFNs go up one by one as the addresses do, so every other page lies
++ * there as well. 0 and the first PFN, or -1: whoever asks looks page by page.
++ *
++ * Why: every look above walks the kernel's list of all PCI devices. Page by
++ * page a V100 took 14 s to register the 18 GiB of a card, and two of them at
++ * it at the same time took four times as long each.
++ */
++static int nvv_pci_sysfs_resource_run(struct vm_area_struct *vma,
++                                      unsigned long address,
++                                      NvU64 page_count,
++                                      unsigned long *pfn)
++{
++    unsigned long last;
++    s64 n;
++
++    if ((page_count == 0) ||
++        (address < vma->vm_start) || (address >= vma->vm_end) ||
++        (page_count > ((vma->vm_end - address) >> PAGE_SHIFT)))
++        return -1;
++
++    if ((nvv_pci_sysfs_resource_pfn(vma, address, pfn) != 0) ||
++        (nvv_pci_sysfs_resource_pfn(vma,
++             address + ((page_count - 1) << PAGE_SHIFT), &last) != 0) ||
++        (last != *pfn + (page_count - 1)))
++        return -1;
++
++    // Feature logs its own effect: the first 4 registrations, then every
++    // 1024th. Never a line, and nothing counted, for a page.
++    n = atomic64_inc_return(&nvv_barlink_io_registrations);
++    if ((n <= 4) || ((n & 1023) == 0))
++    {
++        nv_printf(NV_DBG_ERRORS,
++            "NVRM: nvidia_v barlink: IoMemory registration %lld: %pD2, "
++            "%llu pages from phys 0x%llx on, looked up at once\n",
++            (long long)n, vma->vm_file, (unsigned long long)page_count,
++            (unsigned long long)*pfn << PAGE_SHIFT);
++    }
++
++    return 0;
++}
++
+ static inline int nv_follow_flavors(struct vm_area_struct *vma,
+                                     unsigned long address,
+                                     unsigned long *pfn)
+ {
+-    return -1;
++    return nvv_pci_sysfs_resource_pfn(vma, address, pfn);
+ }
+ 
+ static inline int nv_follow_pfn(struct vm_area_struct *vma,
+@@ -81,6 +227,17 @@ static NV_STATUS get_io_ptes(struct vm_a
+     NvU64 i;
+     unsigned long pfn;
+ 
++    if ((nvv_pci_sysfs_resource_run(vma, start, page_count, &pfn) == 0) &&
++        !nv_pfn_has_page_backing(pfn) &&
++        !nv_pfn_has_page_backing(pfn + (page_count - 1)))
++    {
++        for (i = 0; i < page_count; i++)
++        {
++            pte_array[i] = (NvU64 *)((pfn + i) << PAGE_SHIFT);
++        }
++        return NV_OK;
++    }
++
+     for (i = 0; i < page_count; i++)
+     {
+         if (nv_follow_pfn(vma, (start + (i * PAGE_SIZE)), &pfn) < 0)

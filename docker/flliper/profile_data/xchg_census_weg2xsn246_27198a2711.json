@@ -1,0 +1,113 @@
+{
+  "cards": {
+    "GPU-3a000004-0000-4000-8000-000000000004": {
+      "dormant_proc_used_mib": 1622,
+      "dormant_source": "READING: boot boot_weg2_weg2xsn246_27198a2711_0917_153729 front WEG2-DC (NVML per-process at that group's sleep), peak per group P=1356, D=1622 MiB; the LARGER is charged (group D) because one field states both ranks",
+      "tags": {
+        "D": {
+          "weights": 1218,
+          "weights_0": 1994,
+          "weights_1": 1906,
+          "weights_2": 1906,
+          "weights_3": 1906,
+          "weights_4": 1906,
+          "weights_5": 1906,
+          "weights_6": 1906,
+          "weights_7": 1906,
+          "weights_draft": 1492
+        },
+        "P": {
+          "weights": 1216,
+          "weights_0": 2988,
+          "weights_1": 2918,
+          "weights_2": 2918,
+          "weights_3": 2918,
+          "weights_4": 2918,
+          "weights_5": 1102,
+          "weights_6": 0,
+          "weights_7": 0,
+          "weights_draft": 0
+        }
+      }
+    },
+    "GPU-5a000005-0000-4000-8000-000000000005": {
+      "dormant_proc_used_mib": 1250,
+      "dormant_source": "READING: boot boot_weg2_weg2xsn246_27198a2711_0917_153729 front WEG2-DC (NVML per-process at that group's sleep), peak per group P=782, D=1250 MiB; the LARGER is charged (group D) because one field states both ranks",
+      "tags": {
+        "D": {
+          "weights": 1218,
+          "weights_0": 624,
+          "weights_1": 560,
+          "weights_2": 560,
+          "weights_3": 560,
+          "weights_4": 560,
+          "weights_5": 560,
+          "weights_6": 560,
+          "weights_7": 560,
+          "weights_draft": 1352
+        },
+        "P": {
+          "weights": 0,
+          "weights_0": 0,
+          "weights_1": 0,
+          "weights_2": 0,
+          "weights_3": 0,
+          "weights_4": 0,
+          "weights_5": 1886,
+          "weights_6": 2194,
+          "weights_7": 0,
+          "weights_draft": 0
+        }
+      }
+    },
+    "GPU-6a000006-0000-4000-8000-000000000006": {
+      "dormant_proc_used_mib": 1250,
+      "dormant_source": "READING: boot boot_weg2_weg2xsn246_27198a2711_0917_153729 front WEG2-DC (NVML per-process at that group's sleep), peak per group P=870, D=1250 MiB; the LARGER is charged (group D) because one field states both ranks",
+      "tags": {
+        "D": {
+          "weights": 1218,
+          "weights_0": 624,
+          "weights_1": 560,
+          "weights_2": 560,
+          "weights_3": 560,
+          "weights_4": 560,
+          "weights_5": 560,
+          "weights_6": 560,
+          "weights_7": 560,
+          "weights_draft": 1352
+        },
+        "P": {
+          "weights": 2428,
+          "weights_0": 0,
+          "weights_1": 0,
+          "weights_2": 0,
+          "weights_3": 0,
+          "weights_4": 0,
+          "weights_5": 0,
+          "weights_6": 856,
+          "weights_7": 2918,
+          "weights_draft": 1622
+        }
+      }
+    }
+  },
+  "provenance": "ring-table boot boot_weg2_weg2xsn246_27198a2711_0917_153729; selection: ring_table.solve(pinned boot_weg2_weg2xsn246_27198a2711_0917_153729); solver note: solved from boot_weg2_weg2xsn246_27198a2711_0917_153729 (form DIFFERENT, source key 3b53c7692468; dormant sample boot weg2xsn246: D+P); oracle = the pinned boot's own front log (host ring absent by design, no SOURCE line to read); oracle boot_weg2_weg2xsn246_27198a2711_0917_153729.front.log agrees (boot_weg2_weg2xsn246_27198a2711_0917_153729); tool weg2/xchg_census.py sha=4aa0049e10; tags from that boot's own WEG2-FLIP-TAG census (tms_tag_bytes over the saver's enable_cpu_backup metadata), re-keyed rank -> card by that boot's card= UUID and its NVML -> CUDA ordinal map, never by position; waves from weight_exchange.derive_waves over per-card chunk_tag_cards of the PP form, rebuilt through its owner from the reference boot's own REALIZED layer split [43, 11, 10] over 64 layers at 8 per chunk, and CHECKED against the map that boot published (nvml stage order [1, 0, 2] -> ordinals).  THE PRICED PARTITION AND THE PARTITION THE RANKS DERIVE ARE TWO OBJECTS: build_plan passes the EMPTY map and gets ONE wave, this census prices the per-card map and gets more.  On a SHADOW-inject boot that cannot overcommit anything -- the refill is the authority and the exchange lane does not own the flip's VRAM schedule -- but at S6I AUTHORITATIVE it can, so publishing this wave list to the ranks and having them refuse a mismatch (XchgCensus.waves' own TODO) is a PRECONDITION of that boot; dormant residue per card as stated in its own dormant_source; SPLIT MATCHES: the source ran this form's layer split [43, 11, 10], so group P's per-card rows are a measurement of this form's placement; group P: the WEG2-FLIP-TAG lines carry no population=all-backed-up-tags claim, so this census is the weights-family LOWER BOUND on that group's dormant image and not a measurement of it (boot weg2dk7 measured a real image 34 % above such a census) | group D: the WEG2-FLIP-TAG lines carry no population=all-backed-up-tags claim, so this census is the weights-family LOWER BOUND on that group's dormant image and not a measurement of it (boot weg2dk7 measured a real image 34 % above such a census)",
+  "waves": [
+    [
+      "weights_0",
+      "weights_5",
+      "weights_6"
+    ],
+    [
+      "weights_1",
+      "weights_7",
+      "weights_draft"
+    ],
+    [
+      "weights_2",
+      "weights_3",
+      "weights_4",
+      "weights"
+    ]
+  ]
+}

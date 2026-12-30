@@ -1,0 +1,37 @@
+# VictoriaMetrics scrape config (keep server and performance data permanently
+# in an existing time-series DB; rigdash and later evaluations only read from it, no grep,
+# no log parsing). Source in the repo: tools/rig_dashboard/rigdash/deploy/vm/scrape.yml;
+# deploy/vm/install_vm.sh copies it to /etc/victoria-metrics/scrape.yml.
+#
+# Cardinality: no rid, no prompt, no boot tags as a label on scrape targets.
+global:
+  scrape_interval: 5s
+  scrape_timeout: 4s
+scrape_configs:
+  # Host in the container (LXC view: CPU, RAM, disk, network)
+  - job_name: node
+    static_configs:
+      - targets: ["127.0.0.1:9100"]
+        labels: {host: rig}
+  # hypervisor host (host RAM, ZFS-ARC, PSI): node_exporter as a single binary on 192.0.2.11:9100
+  # (deploy/vm/node-exporter-hypervisor.service), no router/container intervention
+  - job_name: node-hypervisor
+    static_configs:
+      - targets: ["192.0.2.11:9100"]
+        labels: {host: hypervisor}
+  # Cards via NVML (utkuozdemir/nvidia_gpu_exporter, nvml variant: no nvidia-smi fork)
+  - job_name: gpu
+    static_configs:
+      - targets: ["127.0.0.1:9835"]
+        labels: {host: rig}
+  # Serving front over the existing tunnel 127.0.0.1:30030 -> hypervisor 127.0.0.1:31030.
+  # Today the front passes /metrics through to the WACHE group (front.py PASSTHROUGH_GET), so
+  # sglang:* from P OR D. With the front commit "pdflip /metrics" (list on 27B, 01.10.) P and D come
+  # at the same time as label weg2_group and the front's weg2_*-metrics.
+  # Target label is called scrape_via, not via: the front exports weg2_ttft_seconds{via=after_p|d_direct|
+  # d_single}, a target label "via" overwrote that and lost the TTFT split (27B acceptance 01.10.).
+  - job_name: weg2-front
+    scrape_interval: 15s      # spares the front: one GET every 15 s, passed through to the watch group
+    static_configs:
+      - targets: ["127.0.0.1:30030"]
+        labels: {scrape_via: tunnel30030}

@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="958" height="673" viewBox="0 0 958 673" font-family="DejaVu Sans Mono" style="font-family: 'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">
+<title>Qwen3.8-Flash-Next INT4 mixed · flip</title>
+<rect width="958" height="673" fill="#1b1d21"/>
+<text x="16.0" y="32.0" font-size="15" fill="#ffffff" text-anchor="start" font-weight="bold">Qwen3.8-Flash-Next INT4 mixed · flip</text>
+<text x="16.0" y="50.0" font-size="11" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">INT4 mixed (AutoRound) · MTP INT4 · KV fp8_e4m3 · Mamba bf16 · P: PP3 · D: TP3 host/worker, experts from host store · barlink</text>
+<text x="24.0" y="80.0" font-size="13" fill="#f0f1f2" text-anchor="start" font-weight="bold">Depth</text>
+<text x="24.0" y="106.0" font-size="11" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">(tokens)</text>
+<text x="94.0" y="80.0" font-size="13" fill="#f0f1f2" text-anchor="start" font-weight="bold">Prefill P</text>
+<text x="94.0" y="106.0" font-size="11" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">(tok/s, GPU)</text>
+<text x="198.0" y="80.0" font-size="13" fill="#f0f1f2" text-anchor="start" font-weight="bold">Prefill D</text>
+<text x="198.0" y="106.0" font-size="11" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">(tok/s, GPU)</text>
+<text x="302.0" y="106.0" font-size="13" fill="#f0f1f2" text-anchor="start" font-weight="normal">bs1</text>
+<text x="380.0" y="106.0" font-size="13" fill="#f0f1f2" text-anchor="start" font-weight="normal">bs2</text>
+<text x="458.0" y="106.0" font-size="13" fill="#f0f1f2" text-anchor="start" font-weight="normal">bs3</text>
+<text x="536.0" y="106.0" font-size="13" fill="#f0f1f2" text-anchor="start" font-weight="normal">bs4</text>
+<text x="614.0" y="106.0" font-size="13" fill="#f0f1f2" text-anchor="start" font-weight="normal">bs5</text>
+<text x="692.0" y="106.0" font-size="13" fill="#f0f1f2" text-anchor="start" font-weight="normal">bs6</text>
+<text x="770.0" y="80.0" font-size="13" fill="#f0f1f2" text-anchor="start" font-weight="bold">Flip P→D</text>
+<text x="770.0" y="106.0" font-size="11" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">(s, wall)</text>
+<text x="860.0" y="80.0" font-size="13" fill="#f0f1f2" text-anchor="start" font-weight="bold">Flip D→P</text>
+<text x="860.0" y="106.0" font-size="11" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">(s, wall)</text>
+<text x="528.0" y="80.0" font-size="13" fill="#f0f1f2" text-anchor="middle" font-weight="bold">Decode (tok/s, GPU compute only)</text>
+<text x="24.0" y="140.0" font-size="13" fill="#f0f1f2" text-anchor="start" font-weight="normal">2k</text>
+<text x="94.0" y="140.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="198.0" y="140.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">525</text>
+<text x="289.0" y="125.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">b n40</text>
+<text x="302.0" y="140.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">104.3</text>
+<text x="367.0" y="125.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">a n2</text>
+<text x="380.0" y="140.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="458.0" y="140.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="536.0" y="140.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="614.0" y="140.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="692.0" y="140.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="770.0" y="140.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="860.0" y="140.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="24.0" y="174.0" font-size="13" fill="#f0f1f2" text-anchor="start" font-weight="normal">10k</text>
+<text x="94.0" y="174.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">5,034</text>
+<text x="185.0" y="159.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">b n146</text>
+<text x="198.0" y="174.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">133</text>
+<text x="289.0" y="159.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">b n4</text>
+<text x="302.0" y="174.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">105.5</text>
+<text x="367.0" y="159.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">b n8</text>
+<text x="380.0" y="174.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">131.7</text>
+<text x="445.0" y="159.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">a n11</text>
+<text x="458.0" y="174.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">140.7</text>
+<text x="523.0" y="159.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">a n2</text>
+<text x="536.0" y="174.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">231.3</text>
+<text x="601.0" y="159.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">a n8</text>
+<text x="614.0" y="174.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">212.7</text>
+<text x="679.0" y="159.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">a n1</text>
+<text x="692.0" y="174.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">155.5</text>
+<text x="757.0" y="159.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">a n1</text>
+<text x="770.0" y="174.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="860.0" y="174.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="24.0" y="208.0" font-size="13" fill="#f0f1f2" text-anchor="start" font-weight="normal">32k</text>
+<text x="94.0" y="208.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">5,011</text>
+<text x="185.0" y="193.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">b n88</text>
+<text x="198.0" y="208.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">533</text>
+<text x="289.0" y="193.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">b n36</text>
+<text x="302.0" y="208.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">96.6</text>
+<text x="367.0" y="193.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">b n90</text>
+<text x="380.0" y="208.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">121.5</text>
+<text x="445.0" y="193.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">b n31</text>
+<text x="458.0" y="208.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">138.2</text>
+<text x="523.0" y="193.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">b n4</text>
+<text x="536.0" y="208.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">145.6</text>
+<text x="601.0" y="193.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">b n5</text>
+<text x="614.0" y="208.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="692.0" y="208.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">137.9</text>
+<text x="757.0" y="193.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">a n1</text>
+<text x="770.0" y="208.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">1.93</text>
+<text x="847.0" y="193.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">b n19</text>
+<text x="860.0" y="208.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">2.54</text>
+<text x="937.0" y="193.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">b n19</text>
+<text x="24.0" y="242.0" font-size="13" fill="#f0f1f2" text-anchor="start" font-weight="normal">64k</text>
+<text x="94.0" y="242.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">4,994</text>
+<text x="185.0" y="227.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">b n47</text>
+<text x="198.0" y="242.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">563</text>
+<text x="289.0" y="227.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">b n2</text>
+<text x="302.0" y="242.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">86.8</text>
+<text x="367.0" y="227.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">b n57</text>
+<text x="380.0" y="242.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="458.0" y="242.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="536.0" y="242.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="614.0" y="242.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="692.0" y="242.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="770.0" y="242.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">1.95</text>
+<text x="847.0" y="227.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">b n14</text>
+<text x="860.0" y="242.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">2.58</text>
+<text x="937.0" y="227.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">b n14</text>
+<text x="24.0" y="276.0" font-size="13" fill="#f0f1f2" text-anchor="start" font-weight="normal">96k</text>
+<text x="94.0" y="276.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">4,930</text>
+<text x="185.0" y="261.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">b n29</text>
+<text x="198.0" y="276.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">66</text>
+<text x="289.0" y="261.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">b n1</text>
+<text x="302.0" y="276.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="380.0" y="276.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="458.0" y="276.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="536.0" y="276.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="614.0" y="276.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="692.0" y="276.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="770.0" y="276.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="860.0" y="276.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="24.0" y="310.0" font-size="13" fill="#f0f1f2" text-anchor="start" font-weight="normal">128k</text>
+<text x="94.0" y="310.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">4,892</text>
+<text x="185.0" y="295.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">b n11</text>
+<text x="198.0" y="310.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="302.0" y="310.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="380.0" y="310.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="458.0" y="310.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="536.0" y="310.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="614.0" y="310.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="692.0" y="310.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="770.0" y="310.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">2.33</text>
+<text x="847.0" y="295.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">b n15</text>
+<text x="860.0" y="310.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">2.58</text>
+<text x="937.0" y="295.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">b n15</text>
+<text x="24.0" y="344.0" font-size="13" fill="#f0f1f2" text-anchor="start" font-weight="normal">160k</text>
+<text x="94.0" y="344.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">4,991</text>
+<text x="185.0" y="329.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">b n7</text>
+<text x="198.0" y="344.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">119</text>
+<text x="289.0" y="329.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">a n1</text>
+<text x="302.0" y="344.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="380.0" y="344.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="458.0" y="344.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="536.0" y="344.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="614.0" y="344.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="692.0" y="344.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="770.0" y="344.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="860.0" y="344.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="24.0" y="378.0" font-size="13" fill="#f0f1f2" text-anchor="start" font-weight="normal">192k</text>
+<text x="94.0" y="378.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">4,963</text>
+<text x="185.0" y="363.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">b n4</text>
+<text x="198.0" y="378.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="302.0" y="378.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="380.0" y="378.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="458.0" y="378.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="536.0" y="378.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="614.0" y="378.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="692.0" y="378.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="770.0" y="378.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="860.0" y="378.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="24.0" y="412.0" font-size="13" fill="#f0f1f2" text-anchor="start" font-weight="normal">224k</text>
+<text x="94.0" y="412.0" font-size="13" fill="#d6d8db" text-anchor="start" font-weight="normal">4,922</text>
+<text x="185.0" y="397.0" font-size="9" fill="rgb(128,134,143)" text-anchor="end" font-weight="normal">b n4</text>
+<text x="198.0" y="412.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="302.0" y="412.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="380.0" y="412.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="458.0" y="412.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="536.0" y="412.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="614.0" y="412.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="692.0" y="412.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="770.0" y="412.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<text x="860.0" y="412.0" font-size="13" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">–</text>
+<g stroke="#3b3f46" stroke-width="1" shape-rendering="crispEdges"><line x1="16" y1="62" x2="16" y2="420"/><line x1="86" y1="62" x2="86" y2="420"/><line x1="190" y1="62" x2="190" y2="420"/><line x1="294" y1="62" x2="294" y2="420"/><line x1="372" y1="88" x2="372" y2="420"/><line x1="450" y1="88" x2="450" y2="420"/><line x1="528" y1="88" x2="528" y2="420"/><line x1="606" y1="88" x2="606" y2="420"/><line x1="684" y1="88" x2="684" y2="420"/><line x1="762" y1="62" x2="762" y2="420"/><line x1="852" y1="62" x2="852" y2="420"/><line x1="942" y1="62" x2="942" y2="420"/><line x1="16" y1="62" x2="942" y2="62"/><line x1="294" y1="88" x2="762" y2="88"/><line x1="16" y1="114" x2="942" y2="114"/><line x1="16" y1="148" x2="942" y2="148"/><line x1="16" y1="182" x2="942" y2="182"/><line x1="16" y1="216" x2="942" y2="216"/><line x1="16" y1="250" x2="942" y2="250"/><line x1="16" y1="284" x2="942" y2="284"/><line x1="16" y1="318" x2="942" y2="318"/><line x1="16" y1="352" x2="942" y2="352"/><line x1="16" y1="386" x2="942" y2="386"/><line x1="16" y1="420" x2="942" y2="420"/></g>
+<text x="16.0" y="444.0" font-size="11" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">a: run-05 · build-04 · profile nf · 2026-09-27 · first flip P→D 2.05 s, D→P 3.88 s; steady max D→P 3.09 s (n=17), P→D 2.09 s</text>
+<text x="16.0" y="459.0" font-size="11" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">    (n=16)</text>
+<text x="16.0" y="474.0" font-size="11" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">b: run-06 · build-05 · profile nf · 2026-09-27 · first flip P→D 1.94 s, D→P 3.13 s; steady max D→P 3.46 s (n=48), P→D 2.87 s</text>
+<text x="16.0" y="489.0" font-size="11" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">    (n=48)</text>
+<text x="16.0" y="504.0" font-size="11" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">Prefill D = D-direct forwards of &gt;= 256 new tokens / GPU ms of the slowest rank that logs GPU time (Form A: host rank TP0),</text>
+<text x="16.0" y="519.0" font-size="11" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">    depth = cached + new/2; short forwards carry a fixed per-forward cost.</text>
+<text x="16.0" y="534.0" font-size="11" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">Decode (log windows) = bs x accept length / per-round max-rank GPU ms over &gt;= 8-round windows with every round at bs = running</text>
+<text x="16.0" y="549.0" font-size="11" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">    requests; depth = KV tokens in use / bs (shared prefixes counted once).</text>
+<text x="16.0" y="564.0" font-size="11" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">Flips = front flip_total (wall, includes the wait for the other group to drain), keyed by the largest P prompt of the epoch;</text>
+<text x="16.0" y="579.0" font-size="11" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">    first flip per direction excluded (see sources).</text>
+<text x="16.0" y="594.0" font-size="11" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">Prefill P = new tokens / GPU ms of the slowest PP stage per 16k chunk (&gt;= 16,000 tokens), depth = chunk midpoint.</text>
+<text x="16.0" y="609.0" font-size="11" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">GPU = compute-honest (no pipeline fill, host gap or queueing); wall rates are lower. Row = nearest depth bin (log scale); cell</text>
+<text x="16.0" y="624.0" font-size="11" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">    = median, n = samples, letter = run; – = not measured.</text>
+<text x="16.0" y="639.0" font-size="11" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">Measured on the reference machine (1x RTX 5090 @ 400 W + 2x RTX 3080 @ 230 W, PCIe, no P2P), release-candidate builds,</text>
+<text x="16.0" y="654.0" font-size="11" fill="rgb(128,134,143)" text-anchor="start" font-weight="normal">    September-October 2026.</text>
+</svg>

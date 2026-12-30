@@ -1,0 +1,526 @@
+{
+ "boot_id": "27b-dual-boot-20230831T212645Z-0001",
+ "cause": null,
+ "container": "flliper-example-27b-dual",
+ "front": {
+  "awake": "D",
+  "d_activity": {
+   "n": {
+    "decode": 1,
+    "parked": 0,
+    "prefill": 0
+   },
+   "since_ts": 1693518514.109,
+   "value": "decode"
+  },
+  "d_cached_tokens": {
+   "d_prefix_hit": 4526,
+   "handoff": 6348793,
+   "total": 6353319
+  },
+  "d_park_stuck": {
+   "blind_nonstream": {},
+   "max_streak": 0,
+   "max_streak_boot": 0,
+   "min_phases": 3,
+   "rids": {},
+   "stuck": 0
+  },
+  "d_parked_n": 0,
+  "d_phase_n": null,
+  "d_seats": {
+   "cap": 6,
+   "n": 6,
+   "parked_n": 0,
+   "source": "d_bs"
+  },
+  "epoch": 0,
+  "errors": {
+   "last": [],
+   "n": 0
+  },
+  "flip": {
+   "begin_ts": null,
+   "decision_ts": null,
+   "dir": null,
+   "done_ts": null,
+   "last": null,
+   "phase": null,
+   "reason": null,
+   "since_ts": null
+  },
+  "groups": {
+   "D": {
+    "alive": true,
+    "http_ok": true,
+    "streak": 0,
+    "ts": 1693518516.896
+   },
+   "P": {
+    "alive": true,
+    "http_ok": true,
+    "streak": 0,
+    "ts": 1693518516.891
+   }
+  },
+  "ipc": {
+   "dropped": 0,
+   "failed": 0,
+   "max": 1024,
+   "queue": 0
+  },
+  "oldest_outstanding_age_s": 184.4,
+  "oldest_outstanding_first_token_s": 0.0,
+  "oldest_outstanding_rid": "pdflip-20-1232",
+  "oldest_outstanding_stream": 1,
+  "oldest_outstanding_where": "D",
+  "outstanding": 3,
+  "outstanding_by_group": {
+   "D": 1,
+   "P": 2
+  },
+  "outstanding_n": 3,
+  "outstanding_nonstream_n": 0,
+  "outstanding_stalest": [
+   {
+    "age_s": 29.2,
+    "last_token_s": null,
+    "no_token_s": 29.2,
+    "rid": "pdflip-20-1268",
+    "stream": 1,
+    "where": "P"
+   },
+   {
+    "age_s": 15.0,
+    "last_token_s": null,
+    "no_token_s": 15.0,
+    "rid": "pdflip-20-1272",
+    "stream": 1,
+    "where": "P"
+   },
+   {
+    "age_s": 184.4,
+    "last_token_s": 0.0,
+    "no_token_s": 0.0,
+    "rid": "pdflip-20-1232",
+    "stream": 1,
+    "where": "D"
+   }
+  ],
+  "queue": 0,
+  "request_book": {
+   "dropped": 0,
+   "first_work_stale_skipped": 0,
+   "open": 3,
+   "page_size": 1,
+   "push": {
+    "dropped": 0,
+    "errors": 0,
+    "points": 272,
+    "writes": 194
+   }
+  },
+  "routes": {
+   "d_direct": 16,
+   "d_drain": 0,
+   "reroute_midstream": 1,
+   "via_p": 256,
+   "x_live": 1
+  },
+  "served": {
+   "D": 272,
+   "P": 266
+  },
+  "served_tokens": {
+   "D": {
+    "cached": 6353319,
+    "cached_tier": {
+     "device": 3527388,
+     "host": 2477260,
+     "storage": 348839
+    },
+    "completion": 79931,
+    "n": 272,
+    "prompt": 6353589
+   },
+   "D_after_P": {
+    "cached": 6348793,
+    "cached_tier": {
+     "device": 3527203,
+     "host": 2477122,
+     "storage": 344468
+    },
+    "completion": 71927,
+    "n": 256,
+    "prompt": 6349049
+   },
+   "P": {
+    "cached": 5364299,
+    "cached_tier": {
+     "device": 215565,
+     "host": 5144567,
+     "storage": 4167
+    },
+    "completion": 0,
+    "n": 266,
+    "prompt": 6530167
+   }
+  },
+  "state": "serving",
+  "ts": 1693518519.168,
+  "ttft_by_via": {
+   "after_p": {
+    "d_first_token_ms_sum": 137605.0,
+    "flip_wait_ms_sum": 9611.0,
+    "last_ms": 3893.0,
+    "last_ts": 1693518401.706,
+    "ms_max": 140658.0,
+    "ms_sum": 1162948.0,
+    "n": 91,
+    "other_ms_sum": -6420.0,
+    "p_prefill_ms_sum": 704538.0,
+    "queue_ms_sum": 317614.0
+   },
+   "d_direct": {
+    "d_first_token_ms_sum": 1150.0,
+    "flip_wait_ms_sum": 0.0,
+    "last_ms": 2214.0,
+    "last_ts": 1693517442.662,
+    "ms_max": 2214.0,
+    "ms_sum": 4347.0,
+    "n": 2,
+    "other_ms_sum": 0.0,
+    "p_prefill_ms_sum": 0.0,
+    "queue_ms_sum": 3197.0
+   },
+   "d_single": {
+    "d_first_token_ms_sum": 0.0,
+    "flip_wait_ms_sum": 0.0,
+    "last_ms": null,
+    "last_ts": null,
+    "ms_max": 0.0,
+    "ms_sum": 0.0,
+    "n": 0,
+    "other_ms_sum": 0.0,
+    "p_prefill_ms_sum": 0.0,
+    "queue_ms_sum": 0.0
+   }
+  }
+ },
+ "gpuq_id": "exampl",
+ "groups": {
+  "D": {
+   "form": {
+    "arch": "dense",
+    "describe": "arch=dense experts=none draft=dflash p_draft=none kv=paged_dcp flip=family vision=transient",
+    "draft": "dflash",
+    "experts": "none",
+    "flip": "family",
+    "kv": "paged_dcp",
+    "model": "Qwen3.8-27B-NVFP4-RadixArk",
+    "p_draft": "none",
+    "profile": "qwen27b",
+    "vision": "transient"
+   },
+   "launch": {
+    "argv": [
+     "--served-model-name",
+     "Qwen3.8-27B-NVFP4-RadixArk",
+     "--tp-size",
+     "3",
+     "--pp-size",
+     "1"
+    ],
+    "env": {
+     "HTSGLANG_TRANSPORT": "bar1"
+    }
+   },
+   "ranks": [
+    {
+     "canonical_armed": true,
+     "dcp_owner": [
+      64,
+      0,
+      12
+     ],
+     "gdn_blob_active": true,
+     "gdn_blob_applicable": true,
+     "group": "D",
+     "kv": {
+      "holds_kv": true,
+      "kv_tokens": 1048576,
+      "share": 1.0
+     },
+     "kv_page_active": true,
+     "kv_page_applicable": true,
+     "kv_rows_per_page": 1,
+     "page_size": 1,
+     "pid": 807,
+     "pp_rank": 0,
+     "pp_size": 1,
+     "role": "attn_host",
+     "schema": 2,
+     "seats": 6,
+     "seq": 1,
+     "tp_rank": 0,
+     "tp_size": 3,
+     "ts": 1693517333.2330053,
+     "vram": null
+    },
+    {
+     "canonical_armed": true,
+     "dcp_owner": [
+      64,
+      12,
+      39
+     ],
+     "gdn_blob_active": true,
+     "gdn_blob_applicable": true,
+     "group": "D",
+     "kv": {
+      "holds_kv": true,
+      "kv_tokens": 1048576,
+      "share": 1.0
+     },
+     "kv_page_active": true,
+     "kv_page_applicable": true,
+     "kv_rows_per_page": 1,
+     "page_size": 1,
+     "pid": 809,
+     "pp_rank": 0,
+     "pp_size": 1,
+     "role": "attn_host",
+     "schema": 2,
+     "seats": 6,
+     "seq": 1,
+     "tp_rank": 1,
+     "tp_size": 3,
+     "ts": 1693517333.1188793,
+     "vram": null
+    },
+    {
+     "canonical_armed": true,
+     "dcp_owner": [
+      64,
+      39,
+      64
+     ],
+     "gdn_blob_active": true,
+     "gdn_blob_applicable": true,
+     "group": "D",
+     "kv": {
+      "holds_kv": true,
+      "kv_tokens": 1048576,
+      "share": 1.0
+     },
+     "kv_page_active": true,
+     "kv_page_applicable": true,
+     "kv_rows_per_page": 1,
+     "page_size": 1,
+     "pid": 811,
+     "pp_rank": 0,
+     "pp_size": 1,
+     "role": "attn_host",
+     "schema": 2,
+     "seats": 6,
+     "seq": 1,
+     "tp_rank": 2,
+     "tp_size": 3,
+     "ts": 1693517333.097919,
+     "vram": null
+    }
+   ],
+   "ready_ts": 1693517412.214,
+   "state": "ready"
+  },
+  "P": {
+   "form": {
+    "arch": "dense",
+    "describe": "arch=dense experts=none draft=dflash p_draft=none kv=paged_dcp flip=family vision=transient",
+    "draft": "dflash",
+    "experts": "none",
+    "flip": "family",
+    "kv": "paged_dcp",
+    "model": "Qwen3.8-27B-NVFP4-RadixArk",
+    "p_draft": "none",
+    "profile": "qwen27b",
+    "vision": "transient"
+   },
+   "launch": {
+    "argv": [
+     "--served-model-name",
+     "Qwen3.8-27B-NVFP4-RadixArk",
+     "--tp-size",
+     "1",
+     "--pp-size",
+     "3"
+    ],
+    "env": {
+     "HTSGLANG_TRANSPORT": "bar1"
+    }
+   },
+   "ranks": [
+    {
+     "canonical_armed": true,
+     "dcp_owner": null,
+     "gdn_blob_active": true,
+     "gdn_blob_applicable": true,
+     "group": "P",
+     "kv": {
+      "holds_kv": true,
+      "kv_tokens": 196608,
+      "share": 1.0
+     },
+     "kv_page_active": true,
+     "kv_page_applicable": true,
+     "kv_rows_per_page": 1,
+     "page_size": 1,
+     "pid": 806,
+     "pp_rank": 0,
+     "pp_size": 3,
+     "role": "stage",
+     "schema": 2,
+     "seats": 1,
+     "seq": 1,
+     "tp_rank": 0,
+     "tp_size": 1,
+     "ts": 1693517407.3378956,
+     "vram": null
+    },
+    {
+     "canonical_armed": true,
+     "dcp_owner": null,
+     "gdn_blob_active": true,
+     "gdn_blob_applicable": true,
+     "group": "P",
+     "kv": {
+      "holds_kv": true,
+      "kv_tokens": 196608,
+      "share": 1.0
+     },
+     "kv_page_active": true,
+     "kv_page_applicable": true,
+     "kv_rows_per_page": 1,
+     "page_size": 1,
+     "pid": 808,
+     "pp_rank": 1,
+     "pp_size": 3,
+     "role": "stage",
+     "schema": 2,
+     "seats": 1,
+     "seq": 1,
+     "tp_rank": 0,
+     "tp_size": 1,
+     "ts": 1693517393.9859595,
+     "vram": null
+    },
+    {
+     "canonical_armed": true,
+     "dcp_owner": null,
+     "gdn_blob_active": true,
+     "gdn_blob_applicable": true,
+     "group": "P",
+     "kv": {
+      "holds_kv": true,
+      "kv_tokens": 196608,
+      "share": 1.0
+     },
+     "kv_page_active": true,
+     "kv_page_applicable": true,
+     "kv_rows_per_page": 1,
+     "page_size": 1,
+     "pid": 810,
+     "pp_rank": 2,
+     "pp_size": 3,
+     "role": "stage",
+     "schema": 2,
+     "seats": 1,
+     "seq": 1,
+     "tp_rank": 0,
+     "tp_size": 1,
+     "ts": 1693517393.9842842,
+     "vram": null
+    }
+   ],
+   "ready_ts": 1693517410.15,
+   "state": "ready"
+  }
+ },
+ "heartbeat": {
+  "front": {
+   "container": "flliper-example-27b-dual",
+   "host_pid": null,
+   "pid": 16823,
+   "seq": 1131,
+   "ts": 1693518519.169
+  },
+  "host_acceptance": {
+   "container": "flliper-example-27b-dual",
+   "host_pid": 1996018,
+   "pid": 1996018,
+   "seq": 264,
+   "ts": 1693518518.59
+  },
+  "launcher": {
+   "container": "flliper-example-27b-dual",
+   "host_pid": null,
+   "pid": 211,
+   "seq": 15,
+   "ts": 1693517443.018
+  }
+ },
+ "image": "flliper:example",
+ "invariants": {
+  "W7_W10_CanonicalWindow": {
+   "D": {
+    "per_rank": [
+     {
+      "rank": "tp0pp0",
+      "state": "attn_host/kv=active/blob=active/rows1"
+     },
+     {
+      "rank": "tp1pp0",
+      "state": "attn_host/kv=active/blob=active/rows1"
+     },
+     {
+      "rank": "tp2pp0",
+      "state": "attn_host/kv=active/blob=active/rows1"
+     }
+    ],
+    "verdict": "pass",
+    "why": "kv x3 blob x3 of 3 rank(s) (0 Form A worker(s)); tp0pp0=attn_host/kv=active/blob=active/rows1 tp1pp0=attn_host/kv=active/blob=active/rows1 tp2pp0=attn_host/kv=active/blob=active/rows1"
+   },
+   "P": {
+    "per_rank": [
+     {
+      "rank": "tp0pp0",
+      "state": "stage/kv=active/blob=active/rows1"
+     },
+     {
+      "rank": "tp0pp1",
+      "state": "stage/kv=active/blob=active/rows1"
+     },
+     {
+      "rank": "tp0pp2",
+      "state": "stage/kv=active/blob=active/rows1"
+     }
+    ],
+    "verdict": "pass",
+    "why": "kv x3 blob x3 of 3 rank(s) (0 Form A worker(s)); tp0pp0=stage/kv=active/blob=active/rows1 tp0pp1=stage/kv=active/blob=active/rows1 tp0pp2=stage/kv=active/blob=active/rows1"
+   }
+  }
+ },
+ "kind": "boot",
+ "lifecycle": {
+  "prev": "loading",
+  "since_ts": 1693517438.884,
+  "state": "serving"
+ },
+ "line": "27b",
+ "profile": "27b-nvfp4-dual1m-psleep",
+ "rev": "0123456789",
+ "schema": "pdflip.state/1",
+ "seq": 1410,
+ "serving_since_ts": 1693517438.884,
+ "tag": "example-27b-dual"
+}

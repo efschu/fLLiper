@@ -1,0 +1,15 @@
+# Loads the second NVIDIA driver for Tesla V100 cards (tools/v100_driver). To start the machine without it: nvidia_v=off on the kernel's command line
+[Unit]
+Description=Second NVIDIA driver (580, renamed nvidia_v) for Tesla V100 cards
+After=systemd-udev-settle.service systemd-modules-load.service
+Wants=systemd-udev-settle.service
+Before=docker.service
+ConditionKernelCommandLine=!nvidia_v=off
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/lib/nvidia-v/nvidia-v-load.sh
+
+[Install]
+WantedBy=multi-user.target

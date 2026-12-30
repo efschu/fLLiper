@@ -1,0 +1,498 @@
+# SPDX-License-Identifier: Apache-2.0
+"""
+Central registry for multimodal models.
+
+This module provides a centralized registry for multimodal models, including pipelines
+and sampling parameters. It allows for easy registration and retrieval of model
+information based on model paths or other identifiers.
+"""
+
+import dataclasses
+import importlib
+import os
+import pkgutil
+from functools import lru_cache
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Callable,
+    Dict,
+    List,
+    Optional,
+    Tuple,
+    Type,
+    Union,
+)
+
+if TYPE_CHECKING:
+    from flliper.multimodal_gen.runtime.server_args import Backend
+
+from flliper.multimodal_gen.configs.pipeline_configs.base import PipelineConfig
+from flliper.multimodal_gen.runtime.pipelines_core.composed_pipeline_base import (
+    ComposedPipelineBase,
+)
+from flliper.multimodal_gen.runtime.utils.hf_diffusers_utils import (
+    maybe_download_model_index,
+)
+from flliper.multimodal_gen.runtime.utils.logging_utils import init_logger
+
+logger = init_logger(__name__)
+
+# --- Part 1: Pipeline Discovery ---
+
+_PIPELINE_REGISTRY: Dict[str, Type[ComposedPipelineBase]] = {}
+
+# Registry for pipeline configuration classes (for safetensors files without model_index.json)
+# Maps pipeline_class_name -> (PipelineConfig class, SamplingParams class)
+_PIPELINE_CONFIG_REGISTRY: Dict[str, Tuple[Type[PipelineConfig], Type[Any]]] = {}
+
+
+def _discover_and_register_pipelines():
+    """
+    Automatically discover and register all ComposedPipelineBase subclasses.
+    This function scans the 'flliper.multimodal_gen.runtime.pipelines' package,
+    finds modules with an 'EntryClass' attribute, and maps the class's 'pipeline_name'
+    to the class itself in a global registry.
+    """
+    if _PIPELINE_REGISTRY:  # run only once
+        return
+
+    package_name = "flliper.multimodal_gen.runtime.pipelines"
+    package = importlib.import_module(package_name)
+
+    for _, module_name, ispkg in pkgutil.walk_packages(
+        package.__path__, package.__name__ + "."
+    ):
+        if not ispkg:
+            try:
+                pipeline_module = importlib.import_module(module_name)
+            except Exception as exc:
+                logger.warning(
+                    "Skipping pipeline module %s during discovery due to import failure: %s",
+                    module_name,
+                    exc,
+                )
+                logger.debug(
+                    "Pipeline import failure details for %s", module_name, exc_info=True
+                )
+                continue
+            if hasattr(pipeline_module, "EntryClass"):
+                entry_cls = pipeline_module.EntryClass
+                entry_cls_list = (
+                    [entry_cls] if not isinstance(entry_cls, list) else entry_cls
+                )
+
+                for cls in entry_cls_list:
+                    if not issubclass(cls, ComposedPipelineBase):
+                        continue
+                    if cls.pipeline_name in _PIPELINE_REGISTRY:
+                        logger.warning(
+                            f"Duplicate pipeline name '{cls.pipeline_name}' found. Overwriting."
+                        )
+                    _PIPELINE_REGISTRY[cls.pipeline_name] = cls
+
+                    # Special handling for ComfyUI Pipelines:
+                    # Auto-register config classes if Pipeline class has them defined
+                    # since comfyui get model from a single weight file, so we need to register the config classes here
+                    if hasattr(cls, "pipeline_config_cls") and hasattr(
+                        cls, "sampling_params_cls"
+                    ):
+                        _PIPELINE_CONFIG_REGISTRY[cls.pipeline_name] = (
+                            cls.pipeline_config_cls,
+                            cls.sampling_params_cls,
+                        )
+                        logger.debug(
+                            f"Auto-registered config classes for pipeline '{cls.pipeline_name}': "
+                            f"PipelineConfig={cls.pipeline_config_cls.__name__}, "
+                            f"SamplingParams={cls.sampling_params_cls.__name__}"
+                        )
+    logger.debug(
+        f"Registering pipelines complete, {len(_PIPELINE_REGISTRY)} pipelines registered"
+    )
+
+
+def get_pipeline_config_classes(
+    pipeline_class_name: str,
+) -> Tuple[Type[PipelineConfig], Type[Any]] | None:
+    """
+    Get the configuration classes for a pipeline.
+    """
+    # Ensure pipelines are discovered first
+    _discover_and_register_pipelines()
+    return _PIPELINE_CONFIG_REGISTRY.get(pipeline_class_name)
+
+
+# --- Part 2: Config Registration ---
+@dataclasses.dataclass
+class ConfigInfo:
+    """Encapsulates all configuration information required to register a
+    diffusers model within this framework."""
+
+    sampling_param_cls: Any
+    pipeline_config_cls: Type[PipelineConfig]
+
+
+# The central registry mapping a model name to its configuration information
+_CONFIG_REGISTRY: Dict[str, ConfigInfo] = {}
+
+# Mappings from Hugging Face model paths to our internal model names
+_MODEL_HF_PATH_TO_NAME: Dict[str, str] = {}
+
+# Detectors to identify model families from paths or class names
+_MODEL_NAME_DETECTORS: List[Tuple[str, Callable[[str], bool]]] = []
+
+
+def register_configs(
+    sampling_param_cls: Any,
+    pipeline_config_cls: Type[PipelineConfig],
+    hf_model_paths: Optional[List[str]] = None,
+    model_detectors: Optional[List[Callable[[str], bool]]] = None,
+):
+    """
+    Registers configuration classes for a new model family.
+    """
+    model_id = str(len(_CONFIG_REGISTRY))
+
+    _CONFIG_REGISTRY[model_id] = ConfigInfo(
+        sampling_param_cls=sampling_param_cls,
+        pipeline_config_cls=pipeline_config_cls,
+    )
+    if hf_model_paths:
+        for path in hf_model_paths:
+            if path in _MODEL_HF_PATH_TO_NAME:
+                logger.warning(
+                    f"Model path '{path}' is already mapped to '{_MODEL_HF_PATH_TO_NAME[path]}' and will be overwritten by '{model_id}'."
+                )
+            _MODEL_HF_PATH_TO_NAME[path] = model_id
+
+    if model_detectors:
+        for detector in model_detectors:
+            _MODEL_NAME_DETECTORS.append((model_id, detector))
+
+
+def get_model_short_name(model_id: str) -> str:
+    if "/" in model_id:
+        return model_id.rstrip("/").split("/")[-1]
+    else:
+        return model_id
+
+
+def _normalize_hf_cache_path(path: str) -> str:
+    """Normalize a local HuggingFace cache path before substring matching.
+
+    We match registered repo ids like ``org/repo`` against cache fragments like ``models--org--repo`` that appear in snapshot/blob paths.
+    """
+    return os.path.normpath(path).lower().replace("\\", "/")
+
+
+def has_registered_diffusion_model_path(model_path: str) -> bool:
+    all_model_hf_paths = sorted(_MODEL_HF_PATH_TO_NAME.keys(), key=len, reverse=True)
+
+    if model_path in _MODEL_HF_PATH_TO_NAME:
+        return True
+
+    model_short_name = get_model_short_name(model_path.lower())
+    for registered_model_hf_id in all_model_hf_paths:
+        registered_model_name = get_model_short_name(registered_model_hf_id.lower())
+        if registered_model_name in model_short_name:
+            return True
+
+    normalized_model_path = _normalize_hf_cache_path(model_path)
+    for registered_model_hf_id in all_model_hf_paths:
+        cache_repo_fragment = (
+            f"models--{registered_model_hf_id.lower().replace('/', '--')}"
+        )
+        if cache_repo_fragment in normalized_model_path:
+            return True
+
+    return False
+
+
+@lru_cache(maxsize=1)
+def _get_config_info(
+    model_path: str, model_id: Optional[str] = None
+) -> Optional[ConfigInfo]:
+    """
+    Gets the ConfigInfo for a given model path using mappings and detectors.
+    """
+    all_model_hf_paths = sorted(_MODEL_HF_PATH_TO_NAME.keys(), key=len, reverse=True)
+
+    # 0. Explicit model_id override: match by short name
+    if model_id is not None:
+        model_id_lower = model_id.lower()
+        for registered_hf_id in all_model_hf_paths:
+            if get_model_short_name(registered_hf_id).lower() == model_id_lower:
+                logger.debug(
+                    f"Resolved model via explicit --model-id '{model_id}' → '{registered_hf_id}'."
+                )
+                return _CONFIG_REGISTRY.get(_MODEL_HF_PATH_TO_NAME[registered_hf_id])
+        logger.warning(
+            f"--model-id '{model_id}' did not match any registered model; "
+            "falling back to automatic detection."
+        )
+
+    # 1. Exact match
+    if model_path in _MODEL_HF_PATH_TO_NAME:
+        model_id = _MODEL_HF_PATH_TO_NAME[model_path]
+        logger.debug(f"Resolved model path '{model_path}' from exact path match.")
+        return _CONFIG_REGISTRY.get(model_id)
+
+    # 2. Partial match: find the best (longest) match against all registered model hf paths.
+    model_short_name = get_model_short_name(model_path.lower())
+    for registered_model_hf_id in all_model_hf_paths:
+        registered_model_name = get_model_short_name(registered_model_hf_id.lower())
+
+        if registered_model_name in model_short_name:
+            logger.debug(
+                f"Resolved model name '{registered_model_hf_id}' from partial path match."
+            )
+            model_id = _MODEL_HF_PATH_TO_NAME[registered_model_hf_id]
+            return _CONFIG_REGISTRY.get(model_id)
+
+    # 2b. Match local HuggingFace cache snapshot/blob paths such as:
+    #   .../models--org--repo/snapshots/<hash>
+    # This lets users pass a local HF cache snapshot directory directly even
+    # when its basename is only the snapshot hash.
+    # Example:
+    #    /xxx/models--black-forest-labs--FLUX.2-dev-NVFP4/snapshots/142b87e70bc3006937b7093d89ff287b5f59f071
+    # -> models--black-forest-labs--flux.2-dev-nvfp4 (to match with cache_repo_fragment)
+    normalized_model_path = _normalize_hf_cache_path(model_path)
+    for registered_model_hf_id in all_model_hf_paths:
+        cache_repo_fragment = (
+            f"models--{registered_model_hf_id.lower().replace('/', '--')}"
+        )
+        if cache_repo_fragment in normalized_model_path:
+            logger.debug(
+                "Resolved HuggingFace cache path '%s' to registered model '%s'.",
+                model_path,
+                registered_model_hf_id,
+            )
+            model_id = _MODEL_HF_PATH_TO_NAME[registered_model_hf_id]
+            return _CONFIG_REGISTRY.get(model_id)
+
+    # 3. Use detectors
+    config = maybe_download_model_index(model_path)
+    pipeline_name = config.get("_class_name", "").lower()
+
+    matched_model_names = []
+    for model_id, detector in _MODEL_NAME_DETECTORS:
+        if detector(model_path.lower()) or detector(pipeline_name):
+            logger.debug(
+                f"Matched model name '{model_id}' using a registered detector."
+            )
+            matched_model_names += [model_id]
+
+    if len(matched_model_names) >= 1:
+        if len(matched_model_names) > 1:
+            logger.warning(
+                "More than one model name is matched, using the first matched"
+            )
+        model_id = matched_model_names[0]
+        return _CONFIG_REGISTRY.get(model_id)
+    else:
+        logger.debug(
+            f"No model info found for model path: {model_path}. "
+            f"Please check the model path or specify the model_id explicitly."
+        )
+        return None
+
+
+# --- Part 3: Main Resolver ---
+
+
+@dataclasses.dataclass
+class ModelInfo:
+    """
+    Encapsulates all configuration information required to register a
+    diffusers model within this framework.
+    """
+
+    pipeline_cls: Type[ComposedPipelineBase]
+    sampling_param_cls: Any
+    pipeline_config_cls: Type[PipelineConfig]
+
+
+def _get_diffusers_model_info(
+    model_path: Optional[str] = None,
+    model_id: Optional[str] = None,
+) -> ModelInfo:
+    """
+    Get model info for diffusers backend.
+
+    Returns a ModelInfo with DiffusersPipeline and generic configs.
+    When model_path is provided and has a registered native config,
+    inherits task_type from it so that validation (e.g. accepts_image_input)
+    works correctly even under the diffusers backend.
+    """
+    from flliper.multimodal_gen.configs.pipeline_configs.diffusers_generic import (
+        DIFFUSERS_TASK_TYPE_TO_CONFIG,
+        DiffusersGenericPipelineConfig,
+    )
+    from flliper.multimodal_gen.configs.sample.diffusers_generic import (
+        DiffusersGenericSamplingParams,
+    )
+    from flliper.multimodal_gen.runtime.pipelines.diffusers_pipeline import (
+        DiffusersPipeline,
+    )
+
+    sampling_param_cls = DiffusersGenericSamplingParams
+    pipeline_config_cls = DiffusersGenericPipelineConfig
+
+    # If there is a registered native config for this model, inherit its task_type.
+    # We use pre-defined static subclasses instead of make_dataclass so the config
+    # class is pickle-safe for multiprocessing spawn (fixes #21453).
+    if model_path is not None:
+        config_info = _get_config_info(model_path, model_id=model_id)
+        if config_info is not None:
+            sampling_param_cls = config_info.sampling_param_cls
+            native_task_type = config_info.pipeline_config_cls.task_type
+            if native_task_type != DiffusersGenericPipelineConfig.task_type:
+                pipeline_config_cls = DIFFUSERS_TASK_TYPE_TO_CONFIG.get(
+                    native_task_type, DiffusersGenericPipelineConfig
+                )
+                logger.debug(
+                    "Inherited task_type=%s from native config for diffusers backend",
+                    native_task_type.name,
+                )
+
+    return ModelInfo(
+        pipeline_cls=DiffusersPipeline,
+        sampling_param_cls=sampling_param_cls,
+        pipeline_config_cls=pipeline_config_cls,
+    )
+
+
+@lru_cache(maxsize=1)
+def get_model_info(
+    model_path: str,
+    backend: Optional[Union[str, "Backend"]] = None,
+    model_id: Optional[str] = None,
+) -> Optional[ModelInfo]:
+    """
+    Resolves all necessary classes (pipeline, sampling, config) for a given model path.
+
+    This function serves as the main entry point for model resolution. It performs two main tasks:
+    1. Dynamically resolves the pipeline class by reading 'model_index.json' and matching
+       '_class_name' against an auto-discovered registry of pipeline implementations.
+    2. Resolves the associated configuration classes (for sampling and pipeline) using a
+       manually registered mapping based on the model path.
+
+    Args:
+        backend: Backend to use ('auto', 'flliper', 'diffusers'). If None, uses 'auto'.
+
+    """
+    # import Backend enum here to avoid circular imports
+    from flliper.multimodal_gen.runtime.server_args import Backend
+
+    # Normalize backend
+    if backend is None:
+        backend = Backend.AUTO
+    elif isinstance(backend, str):
+        backend = Backend.from_string(backend)
+
+    # Handle explicit diffusers backend
+    if backend == Backend.DIFFUSERS:
+        logger.info(
+            "Using diffusers backend for model '%s' (explicitly requested)", model_path
+        )
+        return _get_diffusers_model_info(model_path=model_path, model_id=model_id)
+
+    # For AUTO or FLLIPER backend, try native implementation first
+    # 1. Discover all available pipeline classes and cache them
+    _discover_and_register_pipelines()
+
+    # Detect quantized models and fallback to diffusers
+    is_quantized = any(q in model_path.lower() for q in ["-4bit", "-awq", "-gptq"])
+    if is_quantized and backend != Backend.DIFFUSERS:
+        logger.info(
+            "Detected a quantized model format ('%s'). "
+            "The native flliper-diffusion engine currently only supports BF16/FP16. "
+            "Falling back to diffusers backend.",
+            model_path,
+        )
+        return _get_diffusers_model_info(model_path=model_path, model_id=model_id)
+
+    # 2. Get the pipeline class from model_index.json
+    try:
+        config = maybe_download_model_index(model_path)
+    except Exception as e:
+        logger.error(f"Could not read model config for '{model_path}': {e}")
+        if backend == Backend.AUTO:
+            logger.info("Falling back to diffusers backend")
+            return _get_diffusers_model_info(model_path=model_path, model_id=model_id)
+        return None
+
+    pipeline_class_name = config.get("_class_name")
+    if not pipeline_class_name:
+        logger.error(f"'_class_name' not found in model_index.json for '{model_path}'")
+        if backend == Backend.AUTO:
+            logger.info("Falling back to diffusers backend")
+            return _get_diffusers_model_info(model_path=model_path, model_id=model_id)
+        return None
+
+    pipeline_cls = _PIPELINE_REGISTRY.get(pipeline_class_name)
+    if not pipeline_cls:
+        if backend == Backend.AUTO:
+            logger.warning(
+                f"Pipeline class '{pipeline_class_name}' specified in '{model_path}' has no native flliper support. "
+                f"Falling back to diffusers backend."
+            )
+            return _get_diffusers_model_info(model_path=model_path, model_id=model_id)
+        else:
+            logger.error(
+                f"Pipeline class '{pipeline_class_name}' specified in '{model_path}' is not a registered EntryClass in the framework. "
+                f"Available pipelines: {list(_PIPELINE_REGISTRY.keys())}. "
+                f"Consider using --backend diffusers to use vanilla diffusers pipeline."
+            )
+            return None
+
+    # 3. Get configuration classes (sampling, pipeline config)
+    config_info = _get_config_info(model_path, model_id=model_id)
+    if not config_info:
+        if backend == Backend.AUTO:
+            logger.warning(
+                f"Could not resolve native configuration for model '{model_path}'. "
+                f"Falling back to diffusers backend."
+            )
+            return _get_diffusers_model_info(model_path=model_path, model_id=model_id)
+        else:
+            logger.error(
+                f"Could not resolve configuration for model '{model_path}'. "
+                "It is not a registered model path or detected by any registered model family detectors. "
+                f"Known model paths: {list(_MODEL_HF_PATH_TO_NAME.keys())}. "
+                f"Consider using --backend diffusers to use vanilla diffusers pipeline."
+            )
+            return None
+
+    # 4. Combine and return the complete model info
+    logger.debug("Using native flliper backend for model '%s'", model_path)
+    model_info = ModelInfo(
+        pipeline_cls=pipeline_cls,
+        sampling_param_cls=config_info.sampling_param_cls,
+        pipeline_config_cls=config_info.pipeline_config_cls,
+    )
+    logger.debug(f"Found model info: {model_info}")
+
+    return model_info
+
+
+# Registration of model configs
+def _register_configs():
+    # Qwen-Image 2.1 and its eight-step Turbo checkpoint (own DiT, VAE and
+    # Qwen3-VL encoder; taken from SGLang f101650).
+    from flliper.multimodal_gen.configs.pipeline_configs.qwen_image21 import (
+        QwenImage21PipelineConfig,
+    )
+    from flliper.multimodal_gen.configs.sample.qwenimage21 import (
+        QwenImage21SamplingParams,
+    )
+
+    register_configs(
+        sampling_param_cls=QwenImage21SamplingParams,
+        pipeline_config_cls=QwenImage21PipelineConfig,
+        hf_model_paths=["Qwen/Qwen-Image-2.1", "Qwen/Qwen-Image-2.1-Turbo"],
+        model_detectors=[lambda hf_id: "qwen-image-2.1" in hf_id.lower()],
+    )
+
+
+_register_configs()

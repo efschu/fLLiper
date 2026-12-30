@@ -1,0 +1,50 @@
+# PATHS HERE ARE RENDERED, NOT LITERAL. @@REPO@@, @@VENV@@,
+# @@LOG_DIR@@ and @@CONFIG@@ are substituted from [stack] by
+# scripts/turnkey_539_render_units.py when the installer writes this
+# unit. They were literal /srv/flliper/htsglang-gpu paths until
+# 2026-08-12, when every unit died with 'No module named
+# flliper.srt.turnkey' because that checkout was not the one
+# [stack].repo named. Change stack.toml, or this template -- never
+# the rendered copy under /etc, which the next install overwrites.
+
+# #604: notice that lane %i died -- including the death systemd cannot see.
+#
+# systemd restarts a process that EXITS. It has no opinion about a process
+# that is alive, holds its port, answers HTTP 200 and generates nothing
+# (#622/#649). That gap is this unit's entire remit, and the only way to
+# observe it is to ask the model for tokens and insist on receiving them.
+#
+# This unit NEVER starts serving. Its one restart action is
+# `systemctl restart flliper-serving@%i.service`, so the replacement is
+# started by pid 1 into the serving unit's own cgroup. That is #638's lesson
+# made structural: a detector that spawns nothing cannot leak its cgroup into
+# production, and consequently this unit does NOT need KillMode=process --
+# control-group is safe precisely because nothing but the detector is in it.
+
+[Unit]
+Description=flliper serving watchdog for lane %i (#604)
+# Wants, not Requires: the watchdog must keep running while serving is down.
+# It is the component whose job is to notice that, and a dependency that
+# stopped it alongside serving would blind it exactly when it is needed.
+Wants=flliper-serving@%i.service
+After=flliper-serving@%i.service
+PartOf=flliper.target
+
+[Service]
+Type=simple
+Environment=PYTHONPATH=@@REPO@@/python
+ExecStart=@@VENV@@/bin/python -m flliper.srt.turnkey --config @@CONFIG@@ watch %i --unit flliper-serving@%i.service
+
+Restart=always
+RestartSec=10
+KillMode=control-group
+
+# The watchdog must outlive memory pressure that serving creates; if the OOM
+# killer takes the detector first, the outage becomes invisible.
+OOMScoreAdjust=-600
+
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=flliper.target

@@ -1,0 +1,7 @@
+wheel_qsa_pre_indexer_1cat.py
+  verbatim copy of vllm/models/qwen4_exp/nvidia/ops/qsa_pre_indexer.py of the 1Cat vLLM wheel (V100 venv host:/opt/flliper/v100/...),
+  Apache-2.0 (SPDX header kept), read copy of 09.11.2026, sha256 e0aa7caa404db94eb51892bc84f95416388fda150eae67132084629f0a70a48b.
+  Used ONLY by test_formhp_v100_f4_compress_1109 (the real Triton kernel under TRITON_INTERPRET=1 on the CPU). Never imported by the peer or the stage:
+  the stage loads the wheel module from the V100 venv (vllm.models.qwen4_exp.nvidia.ops.qsa_pre_indexer).
+run_pre_indexer_interp.py
+  our helper: runs that kernel file in a subprocess with TRITON_INTERPRET=1 on CPU tensors (stubs vllm.triton_utils).

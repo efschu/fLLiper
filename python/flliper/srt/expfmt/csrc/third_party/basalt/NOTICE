@@ -1,0 +1,8 @@
+Basalt (https://github.com/jesdga95/basalt), version 0.10.0. MIT, Copyright (c) 2026 Jesus Gulfo (LICENSE).
+
+iq1_avx2_rows.inc, iq_avx2_rows.inc   src/kernels/cpu/, unchanged: rows of IQ1_S, IQ1_M, IQ2_XXS and the other i-quants against up to eight tokens at once, the same
+                                      integer sums and the same order of the float operations as ggml's AVX2 vec_dot
+quantize_q8_K_avx2.inc                quantize_q8_K_avx2 out of src/kernels/cpu/iq_avx2.cpp, unchanged: ggml's quantize_row_q8_K
+compiler.hpp                          include/basalt/platform/compiler.hpp, unchanged
+
+Built by srt/expfmt/kernel_impl/gguf_cpu.py through srt/expfmt/csrc/formhp_gguf_iq1_avx2.cpp and formhp_gguf_iq2_avx2.cpp.

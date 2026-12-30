@@ -1,0 +1,182 @@
+{
+ "cards": {
+  "GPU-3a000004-0000-4000-8000-000000000004": {
+   "dormant_proc_used_mib": 1896,
+   "dormant_source": "MEASURED boot fnFL2x86 2026-09-23 GRAPH form (D cuda graphs on): W19 measured 1950 MiB vs reserve 1881+64=1945; census 1881->1896 (+15 = measured +5 and 10 headroom)",
+   "tags": {
+    "P": {
+     "weights_0": 910,
+     "weights_1": 910,
+     "weights_2": 910,
+     "weights_3": 910,
+     "weights_4": 910,
+     "weights_5": 910,
+     "weights_6": 910,
+     "weights_7": 910,
+     "weights_8": 910,
+     "weights_9": 910,
+     "weights_10": 910,
+     "weights_11": 910,
+     "weights_12": 910,
+     "weights_13": 910,
+     "weights_14": 910,
+     "weights_15": 910
+    },
+    "D": {
+     "weights_0": 983,
+     "weights_1": 983,
+     "weights_2": 983,
+     "weights_3": 983,
+     "weights_4": 983,
+     "weights_5": 983,
+     "weights_6": 983,
+     "weights_7": 983,
+     "weights_8": 983,
+     "weights_9": 983,
+     "weights_10": 983,
+     "weights_11": 983,
+     "weights_12": 983,
+     "weights_13": 983,
+     "weights_14": 983,
+     "weights_15": 983,
+     "weights_draft_d": 3900
+    }
+   }
+  },
+  "GPU-5a000005-0000-4000-8000-000000000005": {
+   "dormant_proc_used_mib": 1076,
+   "dormant_source": "MEASURED boot fnFL2 v36 2026-09-21 (WEG2-DC per-process minus model tensors)",
+   "tags": {
+    "P": {
+     "weights_0": 564,
+     "weights_1": 564,
+     "weights_2": 564,
+     "weights_3": 564,
+     "weights_4": 564,
+     "weights_5": 564,
+     "weights_6": 564,
+     "weights_7": 564,
+     "weights_8": 564,
+     "weights_9": 564,
+     "weights_10": 564,
+     "weights_11": 564,
+     "weights_12": 564,
+     "weights_13": 564,
+     "weights_14": 564,
+     "weights_15": 564
+    },
+    "D": {
+     "weights_0": 970,
+     "weights_1": 970,
+     "weights_2": 970,
+     "weights_3": 970,
+     "weights_4": 970,
+     "weights_5": 970,
+     "weights_6": 970,
+     "weights_7": 970,
+     "weights_8": 970,
+     "weights_9": 970,
+     "weights_10": 970,
+     "weights_11": 970,
+     "weights_12": 970,
+     "weights_13": 970,
+     "weights_14": 970,
+     "weights_15": 970
+    }
+   }
+  },
+  "GPU-6a000006-0000-4000-8000-000000000006": {
+   "dormant_proc_used_mib": 1474,
+   "dormant_source": "MEASURED boot fnFL2 v36 2026-09-21 (WEG2-DC per-process minus model tensors)",
+   "tags": {
+    "P": {
+     "weights_0": 494,
+     "weights_1": 494,
+     "weights_2": 494,
+     "weights_3": 494,
+     "weights_4": 494,
+     "weights_5": 494,
+     "weights_6": 494,
+     "weights_7": 494,
+     "weights_8": 494,
+     "weights_9": 494,
+     "weights_10": 494,
+     "weights_11": 494,
+     "weights_12": 494,
+     "weights_13": 494,
+     "weights_14": 494,
+     "weights_15": 494
+    },
+    "D": {
+     "weights_0": 836,
+     "weights_1": 836,
+     "weights_2": 836,
+     "weights_3": 836,
+     "weights_4": 836,
+     "weights_5": 836,
+     "weights_6": 836,
+     "weights_7": 836,
+     "weights_8": 836,
+     "weights_9": 836,
+     "weights_10": 836,
+     "weights_11": 836,
+     "weights_12": 836,
+     "weights_13": 836,
+     "weights_14": 836,
+     "weights_15": 836
+    }
+   }
+  }
+ },
+ "waves": [
+  [
+   "weights_0"
+  ],
+  [
+   "weights_1"
+  ],
+  [
+   "weights_2"
+  ],
+  [
+   "weights_3"
+  ],
+  [
+   "weights_4"
+  ],
+  [
+   "weights_5"
+  ],
+  [
+   "weights_6"
+  ],
+  [
+   "weights_7"
+  ],
+  [
+   "weights_8"
+  ],
+  [
+   "weights_9"
+  ],
+  [
+   "weights_10"
+  ],
+  [
+   "weights_11"
+  ],
+  [
+   "weights_12"
+  ],
+  [
+   "weights_13"
+  ],
+  [
+   "weights_14"
+  ],
+  [
+   "weights_15"
+  ]
+ ],
+ "provenance": "COMPUTED 2026-09-21: dormant MEASURED (boot v36 WEG2-DC minus vram-census model tensors: 1881/1076/1474 MiB, NOT the 27B numbers), dense measured, experts = the booking this boot sets"
+}

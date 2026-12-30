@@ -1,0 +1,11 @@
+Recorded once on 2026-10-25 by HTTP range request from
+  https://huggingface.co/jesdga/Qwen3.8-Flash-Next-Basalt/resolve/main/Qwen3.8-FN-NVFP4.basalt
+(repo revision a229744b82e18c3e12057ab944062c0c713c7006, file size 130971045087 bytes)
+
+basalt_nvfp4_header_64k.bin.gz            bytes 0-65535 (the 64 KiB .basalt header), gzip -9
+basalt_nvfp4_profile_section.bin.gz       bytes 130040201216-130040397843 (the `profile` section, 196628 bytes), gzip -9
+                                          sha256 of the decompressed section = the sha256 in the header's table entry:
+                                          cd4f488c45c6936eb2e2f33b164553398f2201da352b4f4c8ffd66c12bcdf2df
+
+Licence: the .basalt packs carry the Qwen Community License; the expert ranking is used privately as a heat
+prior. Both fixtures contain no model weights (a section table and a ranking of expert ids).

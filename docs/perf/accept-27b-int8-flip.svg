@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="700" viewBox="0 0 1180 700" font-family="DejaVu Sans Mono" style="font-family: 'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">
+<title>Qwen3.8-27B INT8 · Flip · draft accept length per text type (code)</title>
+<rect width="1180" height="700" fill="#1b1d21"/>
+<text x="16" y="30" font-size="15" fill="#ffffff" font-weight="bold">Qwen3.8-27B INT8 · Flip · draft accept length per text type (code)</text>
+<text x="16" y="49" font-size="11" fill="rgb(128,134,143)">INT8 W8A8 · DFlash2 W8 · KV fp8_e4m3 · P: PP3 · D: TP3 uneven DCP · 5090 + 2x3080 · run-14</text>
+<text x="16" y="68" font-size="11" fill="rgb(128,134,143)">Mean accept length (tokens per round) of the DFlash2 draft, per seats (bs), cache state and prompt depth (y axis starts at 4.5)</text>
+<line x1="78" y1="570.0" x2="910" y2="570.0" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="574.0" font-size="11" fill="rgb(128,134,143)" text-anchor="end">4.5</text>
+<line x1="78" y1="451.5" x2="910" y2="451.5" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="455.5" font-size="11" fill="rgb(128,134,143)" text-anchor="end">5.0</text>
+<line x1="78" y1="333.0" x2="910" y2="333.0" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="337.0" font-size="11" fill="rgb(128,134,143)" text-anchor="end">5.5</text>
+<line x1="78" y1="214.5" x2="910" y2="214.5" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="218.5" font-size="11" fill="rgb(128,134,143)" text-anchor="end">6.0</text>
+<line x1="78" y1="96.0" x2="910" y2="96.0" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="100.0" font-size="11" fill="rgb(128,134,143)" text-anchor="end">6.5</text>
+<line x1="78.0" y1="96" x2="78.0" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="78.0" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">0</text>
+<line x1="201.9" y1="96" x2="201.9" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="201.9" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">16k</text>
+<line x1="325.8" y1="96" x2="325.8" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="325.8" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">32k</text>
+<line x1="449.8" y1="96" x2="449.8" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="449.8" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">48k</text>
+<line x1="573.7" y1="96" x2="573.7" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="573.7" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">64k</text>
+<line x1="697.6" y1="96" x2="697.6" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="697.6" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">80k</text>
+<line x1="821.5" y1="96" x2="821.5" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="821.5" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">96k</text>
+<text x="494.0" y="608" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">prompt depth per seat (tokens, linear axis)</text>
+<polyline fill="none" stroke="#ffffff" stroke-width="2.2" points="108.8,331.3 199.6,408.1 320.6,344.8 562.6,402.4 812.3,352.0"/>
+<circle cx="108.8" cy="331.3" r="3.4" fill="#ffffff"/>
+<circle cx="199.6" cy="408.1" r="3.4" fill="#ffffff"/>
+<circle cx="320.6" cy="344.8" r="3.4" fill="#ffffff"/>
+<circle cx="562.6" cy="402.4" r="3.4" fill="#ffffff"/>
+<circle cx="812.3" cy="352.0" r="3.4" fill="#ffffff"/>
+<polyline fill="none" stroke="#ffffff" stroke-width="2.2" stroke-dasharray="7 4" points="108.8,363.1 199.6,396.3 320.6,435.6 562.6,419.0 812.3,400.1"/>
+<circle cx="108.8" cy="363.1" r="3.4" fill="#ffffff"/>
+<circle cx="199.6" cy="396.3" r="3.4" fill="#ffffff"/>
+<circle cx="320.6" cy="435.6" r="3.4" fill="#ffffff"/>
+<circle cx="562.6" cy="419.0" r="3.4" fill="#ffffff"/>
+<circle cx="812.3" cy="400.1" r="3.4" fill="#ffffff"/>
+<polyline fill="none" stroke="#4f9de0" stroke-width="2.2" points="155.4,343.2 246.1,313.3 367.2,268.3 609.2,397.0"/>
+<circle cx="155.4" cy="343.2" r="3.4" fill="#4f9de0"/>
+<circle cx="246.1" cy="313.3" r="3.4" fill="#4f9de0"/>
+<circle cx="367.2" cy="268.3" r="3.4" fill="#4f9de0"/>
+<circle cx="609.2" cy="397.0" r="3.4" fill="#4f9de0"/>
+<polyline fill="none" stroke="#f08a6c" stroke-width="2.2" points="108.9,343.7 199.7,328.3 320.7,354.3 562.7,342.5"/>
+<circle cx="108.9" cy="343.7" r="3.4" fill="#f08a6c"/>
+<circle cx="199.7" cy="328.3" r="3.4" fill="#f08a6c"/>
+<circle cx="320.7" cy="354.3" r="3.4" fill="#f08a6c"/>
+<circle cx="562.7" cy="342.5" r="3.4" fill="#f08a6c"/>
+<polyline fill="none" stroke="#f08a6c" stroke-width="2.2" stroke-dasharray="7 4" points="108.9,335.4 199.7,393.9 320.7,358.4 562.7,359.1"/>
+<circle cx="108.9" cy="335.4" r="3.4" fill="#f08a6c"/>
+<circle cx="199.7" cy="393.9" r="3.4" fill="#f08a6c"/>
+<circle cx="320.7" cy="358.4" r="3.4" fill="#f08a6c"/>
+<circle cx="562.7" cy="359.1" r="3.4" fill="#f08a6c"/>
+<text x="934" y="102" font-size="12" fill="#f0f1f2" font-weight="bold">Code, seats / cache</text>
+<line x1="934" y1="120" x2="960" y2="120" stroke="#ffffff" stroke-width="2.2"/>
+<text x="968" y="124" font-size="11" fill="#f0f1f2">bs1 warm</text>
+<text x="968" y="137" font-size="10" fill="rgb(128,134,143)">n = 5 cells</text>
+<line x1="934" y1="157" x2="960" y2="157" stroke="#ffffff" stroke-width="2.2" stroke-dasharray="7 4"/>
+<text x="968" y="161" font-size="11" fill="#f0f1f2">bs1 cold</text>
+<text x="968" y="174" font-size="10" fill="rgb(128,134,143)">n = 5 cells</text>
+<line x1="934" y1="194" x2="960" y2="194" stroke="#4f9de0" stroke-width="2.2"/>
+<text x="968" y="198" font-size="11" fill="#f0f1f2">bs3 warm</text>
+<text x="968" y="211" font-size="10" fill="rgb(128,134,143)">n = 4 cells</text>
+<line x1="934" y1="231" x2="960" y2="231" stroke="#f08a6c" stroke-width="2.2"/>
+<text x="968" y="235" font-size="11" fill="#f0f1f2">bs6 warm</text>
+<text x="968" y="248" font-size="10" fill="rgb(128,134,143)">n = 4 cells</text>
+<line x1="934" y1="268" x2="960" y2="268" stroke="#f08a6c" stroke-width="2.2" stroke-dasharray="7 4"/>
+<text x="968" y="272" font-size="11" fill="#f0f1f2">bs6 cold</text>
+<text x="968" y="285" font-size="10" fill="rgb(128,134,143)">n = 4 cells</text>
+<text x="934" y="313" font-size="10" fill="rgb(128,134,143)">n = 2-3 log lines/cell</text>
+<text x="16" y="638" font-size="10" fill="rgb(128,134,143)">Source: run-14, valid cells only (22 of 36). Text type: code only; prose and thinking not measured (matrix aborted by a safety stop).</text>
+<text x="16" y="651" font-size="10" fill="rgb(128,134,143)">Per point: mean of the 'accept len' of the 2-3 log lines inside the cell. Overall mean over all valid code cells: 5.372 tokens/round (62 log lines).</text>
+<text x="16" y="664" font-size="10" fill="rgb(128,134,143)">bs3 cold has no valid cell; bs3 warm 97k and all bs6 at 97k are invalid or missing. One measurement per cell; the spread between cells (5.0 to 5.8) is within the noise of 2-3 lines.</text>
+</svg>

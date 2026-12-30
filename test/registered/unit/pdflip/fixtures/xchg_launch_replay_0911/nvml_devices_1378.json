@@ -1,0 +1,35 @@
+[
+  {
+    "index": 0,
+    "uuid": "GPU-5a000005-0000-4000-8000-000000000005",
+    "name": "NVIDIA GeForce RTX 3080",
+    "total_bytes": 21474836480,
+    "pci_bus_id": "0000:02:00.0",
+    "reserved_bytes": 0,
+    "cc_major": 8,
+    "cc_minor": 6,
+    "pcie_cur_width": 4
+  },
+  {
+    "index": 1,
+    "uuid": "GPU-3a000004-0000-4000-8000-000000000004",
+    "name": "NVIDIA GeForce RTX 5090",
+    "total_bytes": 34190917632,
+    "pci_bus_id": "0000:01:00.0",
+    "reserved_bytes": 0,
+    "cc_major": 12,
+    "cc_minor": 0,
+    "pcie_cur_width": 8
+  },
+  {
+    "index": 2,
+    "uuid": "GPU-6a000006-0000-4000-8000-000000000006",
+    "name": "NVIDIA GeForce RTX 3080",
+    "total_bytes": 21474836480,
+    "pci_bus_id": "0000:03:00.0",
+    "reserved_bytes": 0,
+    "cc_major": 8,
+    "cc_minor": 6,
+    "pcie_cur_width": 8
+  }
+]

@@ -1,0 +1,467 @@
+# fLLiper release image, FLAT build (no delta chain) -- FB for the 27B. Plan:
+# /srv/flliper/gpu-arb/docs/FLAT_IMAGE_PLAN.md. Derived from ./Dockerfile (the proven rc8b full build, FL6 layout-agnostic);
+# every RUN body of steps 1-7 is unchanged except the marked FLAT changes:
+#   FLAT-1  release defaults: CUDA 13.0.2 base, kernel wheel 605c54e7, PREBUILD_STRICT=1, cuda label cu130.
+#   FLAT-2  ONE tree: REV_27B must equal REV_NF (both slots carry the same unified revision); item 600: a Duo ctx bakes ALLOW_DUO_TREES=1.
+#   FLAT-3  new step 6b: kernel list (tvm-ffi + FlashInfer 0.7.0 extras + barlink pipe) via delta_prebuild.py -- the
+#           full Dockerfile never had this step; until now only the delta images carried these kernels.
+#   FLAT-4  fLLiper labels (OCI + io.github.efschu.flliper.*), revision label = the plain 40-hex SHA; no labels of the old product name (the publish gate refuses them).
+#   FLAT-5  B4 placeholders (source repo, version scheme) are baked by make_flat_ctx.sh; the build refuses an unbaked file.
+#   FLAT-6  (14.10.) step 3a: FlashInfer JIT seed -- the JIT cache of an existing image (make_flat_ctx.sh --fi-seed-from, default ON)
+#           enters before step 3b; content-identical deps get the seed's mtimes back, so ninja keeps every seeded module and step 3b
+#           (plus the 13 'fi' lines of 6b, fp4_gemm_cutlass_sm120 among them) builds only what really differs. Empty seed = old path.
+# F0-G (08.10., renamed trees): the image is built from the RENAMED trees (python/flliper, srt/pdflip). Runtime-only variables the image bakes
+#   (barlink NV source, launch dump, planner files) carry the renamed spelling FLLIPER_*; a legacy spelling in the image ENV would make every
+#   process log the compat DEPRECATED line. The five variables the ENTRYPOINT reads under the legacy spelling (SGLANG_WEG2_VENV,
+#   _DEVTOOLS_DIR and the three state dirs, where "value == the /var/lib/flliper default" means "no choice of the caller", entrypoint
+#   ep_state_path) stay as they are -- the entrypoint exports both spellings from there. /sgl-workspace/flliper is linked next to
+#   /sgl-workspace/sglang. Labels: io.github.efschu.flliper.revision (plain 40-hex of the 27B slot) next to .revision.27b/.nf.
+# U3c (23.10.): the image's own names are the product's: /opt/flliper, /var/lib/flliper, FLLIPER_* env (the product layer no longer
+# carries the old product name). The entrypoint still READS the old env prefix, the old /var/lib/<old> volumes and the old ~/.cache/sglang
+# (entrypoint.sh block ENTRYPOINT-NAMES: new name wins, one DEPRECATED line); the image ENV no longer sets the old spellings.
+# Context: make_flat_ctx.sh --write (ctx/flat-<release>-<sha10>-<cu>/). Build: host_build.sh with IMAGE=flliper:<tag>
+# (BUILD_INFO layout "duo" + build "flat", so host_build.sh passes REV_27B/REV_NF/... and runs D1 per slot unchanged).
+# Never publish from here; publication is a separate gate after the Go.
+
+ARG CUDA_BASE=nvidia/cuda:13.0.2-devel-ubuntu24.04
+FROM ${CUDA_BASE}
+
+# LAYER SEQUENCE AND CACHE (RELEASE_PLAN §7.1): every ARG declaration passes as env into ALL following RUN steps
+# and thus into their cache key. Above are therefore only arguments that do NOT change per SHA.
+# FLLIPER_REVISION and SGLANG_SCM_VERSION are only declared in step 4 (source tree) -- invalidated up here
+# every new SHA already invalidates apt, pip and the FlashInfer pre-build. Likewise FLLIPER_LINE (27b|nf) and PUSH_STATE only at the very end:
+# this way the 27B- and the NF-image share all layers up to and including FlashInfer prebuild (same lock,
+# same module list, same prebuild_jit.py assumed).
+ARG PIP_VERSION=26.1.2
+# torch expectation (prefix); F can change it with the FlashInfer pins (lock/overrides.txt + this ARG).
+ARG TORCH_EXPECT=2.11.0
+ARG NCCL_PIN=2.28.9
+ARG NCCL_PACKAGE=nvidia-nccl-cu13
+ARG NCCL_BANNER="NCCL version 2.28.9+cuda13.0"
+# sha256 of the rig file (BUILD_INFO.json .nccl.sha256; host_acceptance.sh passes it through). Empty = banner only.
+ARG NCCL_SHA256=
+ARG KERNEL_WHEEL=sglang_kernel-0.4.4-cp310-abi3-linux_x86_64.whl
+ARG KERNEL_WHEEL_SHA256=605c54e76b351a3715ef8a875ca6101e4a88e18f1b1206576fbd81ddfdde1de9
+ARG REQUIRE_INT8_ARM=1
+# Expected nvcc version of the base (e.g. V13.0.88); empty = only log.
+ARG NVCC_EXPECT=
+ARG INSTALL_UCX=1
+ARG INSTALL_PLANNER=1
+# F6: the headers bind the image to driver version 595.58.03 (+smallbar). Default OFF.
+ARG WITH_NV_HEADERS=0
+ARG SEED_TVM_FFI=1
+ARG PREBUILD_ARCHS=8.6,12.0
+# Parallel nvcc steps in the JIT prebuild. 4 were not enough on 25.09. under 24 GiB (gemm_sm120, CUTLASS: >23 GiB, OOM);
+# host_build.sh assembles the value together with the memory cap of the builder.
+ARG MAX_JOBS=3
+# Only for the CUTLASS modules (prebuild_jit.py HEAVY_URIS, default gemm_sm120): empty = MAX_JOBS. cu130 build: 1 (host >= 80 GiB).
+ARG HEAVY_MAX_JOBS=
+# 1 = every module error in the pre-build aborts the build; 0 (default) = log it loudly and in JIT_PREBUILD.json
+# (verdict INCOMPLETE), the module then builds on the first boot via JIT.
+ARG PREBUILD_STRICT=1
+
+ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 TZ=Etc/UTC
+
+# --- 1. System (August list + weg2 tools) -----------------------------------
+# procps/psmisc: pgrep/ps/fuser (Launcher, Deadman, Teardown). protobuf-compiler + rustup:
+# Rust ext sglang.srt.grpc._core (python/pyproject.toml, not optional). libssl-dev: HiCache hash ext.
+# NO apt ninja-build: pre-build and runtime must use the SAME ninja (the one from the venv).
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    apt-get update && apt-get install -y --no-install-recommends \
+      python3.12 python3.12-dev python3.12-venv \
+      build-essential git curl wget ca-certificates jq \
+      protobuf-compiler libssl-dev libnuma1 libnuma-dev \
+      procps psmisc iproute2 util-linux \
+      libgl1 libglib2.0-0 libcairo2 ffmpeg
+ARG INSTALL_UCX
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    if [ "${INSTALL_UCX}" = "1" ]; then \
+      apt-get install -y --no-install-recommends libucx0 ibverbs-providers libibverbs1 librdmacm1; \
+    else echo "INSTALL_UCX=0 -> no UCX, barlink ucx transport unavailable"; fi
+RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+# 1b) Name the toolchain of the base: FlashInfer, barlink, TMS and tvm-ffi build with CUDA_HOME/bin/nvcc.
+ARG NVCC_EXPECT
+RUN set -eu; V=$(/usr/local/cuda/bin/nvcc --version | grep -oE 'V[0-9]+\.[0-9]+\.[0-9]+'); \
+    echo "Basis-nvcc: $V ($(readlink -f /usr/local/cuda))"; \
+    if [ -n "${NVCC_EXPECT}" ] && [ "$V" != "${NVCC_EXPECT}" ]; then echo "FATAL: nvcc $V != NVCC_EXPECT ${NVCC_EXPECT}"; exit 1; fi
+
+# --- 2. venv with the package state of the reference venv ---------------------------------
+ENV VIRTUAL_ENV=/opt/venv
+RUN python3.12 -m venv /opt/venv
+ENV PATH=/opt/venv/bin:/root/.cargo/bin:/usr/local/nvidia/bin:/usr/local/cuda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    CUDA_HOME=/usr/local/cuda
+COPY lock/requirements.lock /opt/flliper/lock/requirements.lock
+RUN --mount=type=cache,target=/root/.cache/pip,id=flliper-pip \
+    pip install "pip==${PIP_VERSION}" \
+    && pip install --no-deps -r /opt/flliper/lock/requirements.lock \
+    && python -c "import torch; print('torch', torch.__version__, 'cuda', torch.version.cuda)"
+ARG NCCL_PIN
+ARG NCCL_PACKAGE
+ARG NCCL_BANNER
+ARG NCCL_SHA256
+# One file, two RECORDs: never `pip uninstall nvidia-nccl-cu12` in the image -- that deletes the shared
+# libnccl.so.2 with (RECORD lists them). The forced cu13 install last decides the winner.
+RUN --mount=type=cache,target=/root/.cache/pip,id=flliper-pip \
+    set -eu; \
+    [ -n "${NCCL_PIN}" ] || { echo "FATAL: NCCL_PIN leer -- F10 verlangt eine benannte NCCL-Version"; exit 1; }; \
+    pip install --no-deps --force-reinstall "${NCCL_PACKAGE}==${NCCL_PIN}"; \
+    L=/opt/venv/lib/python3.12/site-packages/nvidia/nccl/lib/libnccl.so.2; \
+    V=$(strings "$L" | grep -m1 -oE 'NCCL version [0-9.]+\+cuda[0-9.]+' || true); \
+    H=$(sha256sum "$L" | cut -d' ' -f1); \
+    echo "bundled libnccl: $L -> ${V:-?} sha256=$H"; \
+    [ "$V" = "${NCCL_BANNER}" ] || { echo "FATAL: libnccl.so.2 meldet '${V:-?}', erwartet '${NCCL_BANNER}'"; exit 1; }; \
+    if [ -n "${NCCL_SHA256}" ]; then [ "$H" = "${NCCL_SHA256}" ] || { echo "FATAL: libnccl.so.2 sha256 $H != Rig ${NCCL_SHA256}"; exit 1; }; fi; \
+    for r in /opt/venv/lib/python3.12/site-packages/nvidia_nccl_cu1*.dist-info/RECORD; do \
+      echo "RECORD-Anspruch $(basename "$(dirname "$r")"): $(grep -E '^nvidia/nccl/lib/libnccl\.so\.2,' "$r" | cut -d, -f2)"; \
+    done
+
+# --- 2b. FlashInfer / CuTe DSL (/ torch) from lock/overrides.txt (FlashInfer upgrade in THIS image) --
+# overrides.txt = pip requirements, one per row (version, git+URL@SHA or /tmp/flliper-fi-wheels/<file>.whl from
+# assets/fi-wheels/); empty = lock state. --no-deps: F fully fixes the pins, pip does not resolve anything further.
+# The wheel files (flashinfer-cubin 0.7.0 alone 1,6 GB) come via bind mount, not via COPY: a COPY layer
+# would remain in the image, even if a later step deletes the files.
+COPY lock/overrides.txt /opt/flliper/lock/overrides.txt
+ARG TORCH_EXPECT
+# FI_WHEEL_SHA256S = "<file>=<sha256> ..." (BUILD_INFO.fi_wheels, host_build.sh): EVERY wheel in assets/fi-wheels must
+# must be listed and match, otherwise abort -- above all the FlashInfer source-build wheel 2f3bc5ac (708abc83...);
+# the PyPI 0.7.0 without the fix would let the NVFP4 seam (SGLANG_FP4_SM12X_W4A16_MAX_M) abort hard.
+ARG FI_WHEEL_SHA256S=
+RUN --mount=type=cache,target=/root/.cache/pip,id=flliper-pip \
+    --mount=type=bind,source=assets/fi-wheels,target=/tmp/flliper-fi-wheels \
+    set -eu; O=/opt/flliper/lock/overrides.txt; \
+    for w in /tmp/flliper-fi-wheels/*.whl; do [ -f "$w" ] || continue; b=$(basename "$w"); h=$(sha256sum "$w" | cut -d' ' -f1); \
+      want=$(printf '%s\n' ${FI_WHEEL_SHA256S} | sed -n "s/^$b=//p"); \
+      [ -n "$want" ] || { echo "FATAL: $b ohne erwarteten sha256 (FI_WHEEL_SHA256S)"; exit 1; }; \
+      [ "$h" = "$want" ] || { echo "FATAL: $b sha256 $h != erwartet $want"; exit 1; }; echo "fi-wheel ok $b $h"; done; \
+    if grep -qvE '^\s*(#|$)' "$O"; then echo "overrides:"; grep -vE '^\s*(#|$)' "$O"; pip install --no-deps -r "$O"; \
+    else echo "overrides.txt leer -> Lock-Stand"; fi; \
+    if [ -n "${FI_WHEEL_SHA256S}" ]; then \
+      python -c "import importlib.metadata as m, json, sys; d = m.distribution('flashinfer-python'); u = json.loads(d.read_text('direct_url.json') or '{}'); print('flashinfer-python', d.version, 'aus', u.get('url'), (u.get('archive_info') or {}).get('hash')); sys.exit(0 if str(u.get('url', '')).startswith('file:///tmp/flliper-fi-wheels/') else 'FATAL: flashinfer-python stammt nicht aus dem geprueften Wheel in assets/fi-wheels')"; \
+    fi; \
+    python -c "import importlib.metadata as m, torch; \
+v = {d: m.version(d) for d in ('torch', 'triton', 'flashinfer-python', 'nvidia-cutlass-dsl', 'nvidia-nccl-cu13', 'apache-tvm-ffi')}; print(v); \
+assert torch.__version__.startswith('${TORCH_EXPECT}'), torch.__version__; assert torch.version.cuda.startswith('13.'), torch.version.cuda"
+
+# --- 3a. FLAT-6: FlashInfer-JIT seed from an existing image (14.10., build lighter and shorter) -------------------------
+# assets/fi-seed/ (make_flat_ctx.sh --fi-seed-from <image>, default ON; export via fi_seed_export.sh): flashinfer/ = the
+# JIT cache of the seed image WITH its mtimes, DEPS.manifest = "<sha256> <mtime> <path>" per header/source outside the cache,
+# that name the module's .ninja_deps. FlashInfer decides on a JIT rebuild ONLY via ninja (jit/core.py: "freshness of
+# the JIT-path .so is owned by ninja's dependency scan"), ninja only via mtime -- and pip writes every file with the
+# INSTALL TIME, so after step 2b every seed module would be outdated. That's why here, AFTER all steps that such
+# install files (apt 1, pip 2/2b), and BEFORE 3b: every dep whose CONTENT equals that of the seed gets the mtime of the seed
+# back (= the state in which ninja reported "no work to do" at seed); a dep with different content keeps its new
+# mtime, and ninja rebuilds in 3b exactly the modules that include them. No module is taken over unchecked: 3b calls for
+# each manifest module next spec.build() (ninja) and checks the gencode flags (--strict); D1 checks the cache at runtime.
+# Empty seed (assets/fi-seed/flashinfer/.keep, DEPS.manifest empty) = the old way, 3b builds everything.
+COPY assets/fi-seed/flashinfer/ /root/.cache/flashinfer/
+COPY assets/fi-seed/DEPS.manifest assets/fi-seed/PROVENANCE.txt /opt/flliper/fi-seed/
+RUN set -eu; M=/opt/flliper/fi-seed/DEPS.manifest; rm -f /root/.cache/flashinfer/.keep; \
+    if [ ! -s "$M" ]; then echo "FI-SEED: none (empty assets/fi-seed) -> step 3b builds every FlashInfer module"; exit 0; fi; \
+    ok=0; bad=0; \
+    while read -r h t f; do \
+      case "$h" in ''|'#'*) continue ;; esac; \
+      if [ -f "$f" ] && [ "$(sha256sum < "$f" | cut -c1-64)" = "$h" ]; then touch -d "@$t" "$f"; ok=$((ok + 1)); \
+      else bad=$((bad + 1)); echo "FI-SEED: dep differs from the seed or is missing (its modules rebuild in 3b): $f"; fi; \
+    done < "$M"; \
+    n=0; d=0; \
+    for b in /root/.cache/flashinfer/*/*/cached_ops/*/; do \
+      [ -f "$b/build.ninja" ] || continue; n=$((n + 1)); \
+      if ! ninja -C "$b" -f build.ninja -n 2>/dev/null | grep -q 'no work to do'; then d=$((d + 1)); echo "FI-SEED: rebuild in 3b: $b"; fi; \
+    done; \
+    echo "FI-SEED: modules=$n fresh=$((n - d)) rebuild=$d deps=$((ok + bad)) adopted=$ok differ=$bad ($(grep -E '^(lock_sha256|flashinfer_python|nvcc)=' /opt/flliper/fi-seed/PROVENANCE.txt | tr '\n' ' '))"
+
+# --- 3b. FlashInfer pre-build BEFORE the source tree and BEFORE the sgl-kernel wheel (RELEASE_PLAN §7.1) -------------------
+# The expensive part of the preamble (FlashInfer 86 + 120f, ~36 of 38,7 min on 25.09.) only needs the venv (flashinfer, torch
+# from the lock), the CUDA toolchain of the base, prebuild_jit.py and the module list -- NO src/: fi_child only imports
+# flashinfer and builds the flag context (import vs. server context) itself. That is why it is here: a new SHA
+# hits this layer in the builder cache. It is only rebuilt if the lock, module list, prebuild_jit.py, or
+# Change PREBUILD_ARCHS/MAX_JOBS/PREBUILD_STRICT. Everything that goes into a build.ninja stands as at runtime:
+# CUDA_HOME, PATH (nvcc/ninja), HOME, no CC, FLASHINFER_NVCC_THREADS unset, FLASHINFER_JIT_DEBUG/VERBOSE unset.
+COPY tools/prebuild_jit.py /opt/flliper/tools/prebuild_jit.py
+COPY assets/flashinfer_modules.txt /opt/flliper/tools/flashinfer_modules.txt
+ARG PREBUILD_ARCHS
+ARG MAX_JOBS
+ARG HEAVY_MAX_JOBS
+ARG PREBUILD_STRICT
+# Parallel per module (prebuild_jit.py, 25.09.): PREBUILD_MODULE_JOBS light modules simultaneously (sum over 120f+86) with each
+# PREBUILD_LIGHT_MAX_JOBS nvcc steps, plus PREBUILD_HEAVY_MODULE_JOBS heavy (gemm_sm120) with HEAVY_MAX_JOBS each.
+# RAM: per worker ~1 GiB (Python + torch + flashinfer, measured: 4 workers exceeded 5 GiB) + per nvcc step ~0,8 GiB
+# (slight) or ~6 GiB (gemm_sm120).
+ARG PREBUILD_MODULE_JOBS=10
+ARG PREBUILD_LIGHT_MAX_JOBS=2
+ARG PREBUILD_HEAVY_MODULE_JOBS=1
+RUN set -eu; cd /; \
+    STRICT=""; if [ "${PREBUILD_STRICT}" = "1" ]; then STRICT="--strict"; fi; \
+    MAX_JOBS=${MAX_JOBS} HEAVY_MAX_JOBS=${HEAVY_MAX_JOBS} PREBUILD_MODULE_JOBS=${PREBUILD_MODULE_JOBS} \
+    PREBUILD_LIGHT_MAX_JOBS=${PREBUILD_LIGHT_MAX_JOBS} PREBUILD_HEAVY_MODULE_JOBS=${PREBUILD_HEAVY_MODULE_JOBS} python /opt/flliper/tools/prebuild_jit.py --only flashinfer --archs ${PREBUILD_ARCHS} \
+      --flashinfer-manifest /opt/flliper/tools/flashinfer_modules.txt \
+      --report /opt/flliper/JIT_PREBUILD.json ${STRICT}
+
+# --- 3. sgl-kernel: exactly ONE provider, Arm requires (August gate mandatory) --
+# Stands BEHIND the FlashInfer forebuilding (25.09., CUDA 13): fi_child only imports flashinfer, never sgl_kernel -- a new
+# Wheel (cu130: 86;120a) therefore only costs this and the following layers, not the frontend.
+COPY assets/wheels/ /tmp/flliper-wheels/
+ARG KERNEL_WHEEL
+ARG KERNEL_WHEEL_SHA256
+RUN set -eu; W="/tmp/flliper-wheels/${KERNEL_WHEEL}"; \
+    echo "${KERNEL_WHEEL_SHA256}  ${W}" | sha256sum -c -; \
+    pip uninstall -y sgl-kernel sglang-kernel >/dev/null 2>&1 || true; \
+    pip install --no-deps "${W}"; rm -rf /tmp/flliper-wheels
+
+# --- 4. Two source trees (clean, with history), NO sglang package in site-packages --------------------------
+# revision per state as build arg (BUILD_INFO.lines.<fam>.revision); every tree must point to it and be clean.
+# _version.py (gitignored, otherwise setuptools-scm writes it during pip install) carries line, release and SHA.
+# Layout-agnostic (FL6 26.09., fLLiper rename; like entrypoint.sh): per tree python/flliper decides over the
+# package names ($pkg), otherwise python/sglang -- one image can carry a renamed and an old state.
+COPY src-27b/ /opt/flliper/src-27b/
+COPY src-nf/ /opt/flliper/src-nf/
+ARG REV_27B
+ARG REV_NF
+ARG SCM_27B=0.0.0.dev0
+ARG SCM_NF=0.0.0.dev0
+ARG REQUIRE_INT8_ARM
+# Item 600: FLAT-2 stays the default (ONE tree). make_flat_ctx.sh bakes ALLOW_DUO_TREES=1 only for a Duo ctx (--rev-nf <other renamed tree>).
+ARG ALLOW_DUO_TREES=0
+RUN set -eu; \
+    [ "${REV_27B}" = "${REV_NF}" ] || [ "${ALLOW_DUO_TREES}" = 1 ] || { echo "FATAL (FLAT-2): REV_27B ${REV_27B} != REV_NF ${REV_NF} -- the flat image carries ONE tree (Duo only with ALLOW_DUO_TREES=1)"; exit 1; }; \
+    for f in 27b nf; do \
+      d=/opt/flliper/src-$f; case $f in 27b) want=${REV_27B}; scm=${SCM_27B};; nf) want=${REV_NF}; scm=${SCM_NF};; esac; \
+      pkg=sglang; if [ -d $d/python/flliper ]; then pkg=flliper; fi; \
+      test -n "$want" || { echo "FATAL: REV_$f fehlt"; exit 1; }; \
+      test "$(git -C $d rev-parse HEAD)" = "$want" || { echo "FATAL: $d HEAD != $want"; exit 1; }; \
+      test -z "$(git -C $d status --porcelain)" || { echo "FATAL: $d nicht sauber"; git -C $d status --porcelain | head; exit 1; }; \
+      git -C $d check-ignore -q python/$pkg/_version.py || { echo "FATAL: $d/python/$pkg/_version.py nicht ignoriert"; exit 1; }; \
+      printf '__version__ = "%s"\n__version_tuple__ = tuple(__version__.split("."))\n' "$scm" > $d/python/$pkg/_version.py; \
+      echo "Stand $f: $d @ $(printf %.10s "$want") ($scm, Paket $pkg)"; \
+    done; \
+    for m in sglang flliper; do if python -c "import $m" 2>/dev/null; then echo "FATAL: $m in site-packages -- zwei Staende duerfen sich nicht schatten"; exit 1; fi; done; \
+    ARM=""; if [ "${REQUIRE_INT8_ARM}" = "1" ]; then ARM="--require-arm"; fi; \
+    for f in 27b nf; do \
+      d=/opt/flliper/src-$f; pkg=sglang; if [ -d $d/python/flliper ]; then pkg=flliper; fi; \
+      python -I $d/python/$pkg/srt/utils/kernel_dist_guard.py \
+        --site-packages /opt/venv/lib/python3.12/site-packages ${ARM} --expect-sha256 "${KERNEL_WHEEL_SHA256}"; \
+    done; \
+    mkdir -p /sgl-workspace && ln -sfn /opt/flliper/src-27b /sgl-workspace/sglang && ln -sfn /opt/flliper/src-27b /sgl-workspace/flliper; \
+    ln -sf /opt/venv/bin/python /usr/local/bin/python
+
+# 4b) Planner extra as in August (only the quality benchmark tab needs it).
+ARG INSTALL_PLANNER
+RUN --mount=type=cache,target=/root/.cache/pip,id=flliper-pip \
+    if [ "${INSTALL_PLANNER}" = "1" ]; then \
+      pip install "chess>=1.11.0" "cairosvg>=2.7.0" "defusedxml>=0.7.1"; \
+    else echo "INSTALL_PLANNER=0 -> planner quality-benchmark tab unavailable"; fi
+
+# --- 5. Optional NV header (barlink BAR1) ------------------------------------------
+# assets/nvidia-open-595/ always exists (empty without --with-nv-headers in prepare_context.sh).
+# Without header barlink_bar1_ext.load_dmabuf_ext() refuses with reason; the entrypoint refuses
+# then FLLIPER_TRANSPORT=bar1 with this reason (or the headers get mounted at runtime:
+# -v <driver-tree>:/opt/nvidia-open-595:ro, matching the RUNNING host driver).
+COPY assets/nvidia-open-595/ /opt/nvidia-open-595/
+ARG WITH_NV_HEADERS
+RUN set -eu; H=/opt/nvidia-open-595/src/common/sdk/nvidia/inc/nvos.h; \
+    if [ "${WITH_NV_HEADERS}" = "1" ]; then test -f "$H" || { echo "FATAL: WITH_NV_HEADERS=1, aber $H fehlt im Kontext"; exit 1; }; \
+    else rm -rf /opt/nvidia-open-595/* ; echo "WITH_NV_HEADERS=0 -> keine NV-Header im Image (bar1 nur mit gemounteten Headern)"; fi
+ENV FLLIPER_BARLINK_BAR1_NV_SOURCE=/opt/nvidia-open-595
+# --- 6. Preamble part B PER STATE: barlink, HiCache hash, TMS hook ----------------------------------------------
+# Both stands build extensions with the SAME names (barlink_device_ext_cuda_86_120, ...) from possibly other sources.
+# In a shared directory torch rebuilt at the boot of whichever other state (source hash different), and
+# would overwrite the first. That's why each state gets its own TORCH_EXTENSIONS_DIR and its own TMS directory -- the
+# Entrypoint sets the same paths at runtime (D1 checks the effective search path per state).
+ENV SGLANG_WEG2_VENV=/opt/venv \
+    SGLANG_WEG2_DEVTOOLS_DIR=/opt/flliper/devtools
+# First the rig parity of the cu13 links: the reference venv has carried ten manually created links since 17.07. under
+# nvidia/cu13/lib, which are not listed in any RECORD (unversioned .so for cudart, curand, nvrtc, cufft, cusolver, cublas,
+# nvJitLink, cusparse, cublasLt, plus stubs/libcuda.so). Without libcudart.so the link of the TMS preload hook fails
+# (build 25.09.: "ld: cannot find -lcudart") -- and the launcher builds the hook on EVERY boot.
+RUN set -eu; L=/opt/venv/lib/python3.12/site-packages/nvidia/cu13/lib; \
+    for n in cudart.so.13 curand.so.10 nvrtc.so.13 cufft.so.12 cusolver.so.12 cublas.so.13 nvJitLink.so.13 cusparse.so.12 cublasLt.so.13; do \
+      test -f "$L/lib$n" || { echo "FATAL: $L/lib$n fehlt"; exit 1; }; \
+      ln -sfn "lib$n" "$L/lib${n%%.so.*}.so"; \
+    done; \
+    STUB="$(readlink -f /usr/local/cuda)/lib64/stubs/libcuda.so"; \
+    test -f "$STUB" || { echo "FATAL: $STUB fehlt"; exit 1; }; \
+    mkdir -p "$L/stubs"; ln -sfn "$STUB" "$L/stubs/libcuda.so"
+# Both states SIMULTANEOUSLY (the preliminary run was serial); separate TORCH_EXTENSIONS_DIR/TMS/reports,
+# half MAX_JOBS per stand; output of each stand into its own file, after that both into the build log (POSIX sh, no bashism).
+RUN set -eu; STRICT=""; if [ "${PREBUILD_STRICT}" = "1" ]; then STRICT="--strict"; fi; \
+    J=$(( ${MAX_JOBS} / 2 )); [ "$J" -ge 1 ] || J=1; \
+    for f in 27b nf; do \
+      d=/opt/flliper/src-$f; cp /opt/flliper/JIT_PREBUILD.json /opt/flliper/JIT_PREBUILD-$f.json; \
+      ( cd $d || exit 1; \
+        if MAX_JOBS=$J PYTHONPATH=$d/python \
+           TORCH_EXTENSIONS_DIR=/root/.cache/torch_extensions/py312_cu130-$f SGLANG_WEG2_TMS_OUT_DIR=/opt/flliper/tms-$f \
+           python /opt/flliper/tools/prebuild_jit.py --only barlink,cpu_ext,tms --continue-report \
+             --tree $d --venv /opt/venv --archs ${PREBUILD_ARCHS} \
+             --report /opt/flliper/JIT_PREBUILD-$f.json ${STRICT} > /tmp/prebuild-$f.log 2>&1; \
+        then echo 0 > /tmp/prebuild-$f.rc; else echo 1 > /tmp/prebuild-$f.rc; fi ) & \
+    done; \
+    wait; rc=0; \
+    for f in 27b nf; do \
+      echo "===== Vorbau Stand $f (rc $(cat /tmp/prebuild-$f.rc))"; cat /tmp/prebuild-$f.log; \
+      [ "$(cat /tmp/prebuild-$f.rc)" = 0 ] || rc=1; \
+      test -z "$(git -C /opt/flliper/src-$f status --porcelain)" || { echo "FATAL: Vorbau hat src-$f veraendert"; rc=1; }; \
+    done; \
+    rm -f /tmp/prebuild-27b.log /tmp/prebuild-nf.log /tmp/prebuild-27b.rc /tmp/prebuild-nf.rc; exit $rc
+
+# --- 6b. FLAT-3: kernel list for both slots (tvm-ffi jit_kernel, FlashInfer 0.7.0 extras, barlink pipe) ---------------
+# tools/flat/kernels.txt = union of all delta lists (make_flat_ctx.sh); the lines run with the 27B slot env (tvm-ffi and
+# FlashInfer caches are ONE directory each, so NF lines -- PYTHONPATH=/opt/flliper/src-nf/python -- land as hits on the
+# same names and prove the NF slot). tools/flat/kernels-nf.txt = the barlink lines again, built into the NF slot's own
+# TORCH_EXTENSIONS_DIR. Heavy lines (an explicit MAX_JOBS= token, e.g. fp4_gemm_cutlass_sm120 with 17 CUTLASS TUs at
+# ~6 GiB per nvcc) run FIRST and ALONE with HEAVY_MAX_JOBS; the light lines then run DELTA_JOBS at a time with
+# DELTA_ENTRY_MAX_JOBS nvcc each (~1 GiB + 2 x 0.8 GiB per job, host_build_delta.sh model). DELTA_JOBS empty ->
+# 3/2 x MAX_JOBS (MAX_JOBS tiers 16/12/8 of the plan fit caps >= 64/48/32 GiB). --base/--rev only go into the report.
+COPY tools/delta_prebuild.py tools/delta_postcheck.py tools/kernels.txt tools/kernels-nf.txt /opt/flliper/tools/flat/
+ARG DELTA_JOBS=
+ARG DELTA_ENTRY_MAX_JOBS=2
+RUN set -eu; K=/opt/flliper/tools/flat; \
+    DJ=${DELTA_JOBS}; [ -n "$DJ" ] || DJ=$(( ${MAX_JOBS} * 3 / 2 )); [ "$DJ" -ge 1 ] || DJ=1; \
+    HJ=${HEAVY_MAX_JOBS}; [ -n "$HJ" ] || HJ=${MAX_JOBS}; \
+    grep -vE '^[[:space:]]*(#|$)' $K/kernels.txt | grep -E '(^|[[:space:]])MAX_JOBS=' \
+      | sed -E "s/(^|[[:space:]])MAX_JOBS=[0-9]+/\1MAX_JOBS=$HJ/" > /tmp/k-heavy.txt || true; \
+    grep -vE '^[[:space:]]*(#|$)' $K/kernels.txt | grep -vE '(^|[[:space:]])MAX_JOBS=' > /tmp/k-light.txt || true; \
+    echo "Kernel list: $(wc -l < /tmp/k-heavy.txt) heavy (MAX_JOBS=$HJ, alone), $(wc -l < /tmp/k-light.txt) light (DELTA_JOBS=$DJ x ${DELTA_ENTRY_MAX_JOBS})"; \
+    d=/opt/flliper/src-27b; \
+    if [ -s /tmp/k-heavy.txt ]; then \
+      ( cd $d && DELTA_JOBS=1 DELTA_ENTRY_MAX_JOBS=$HJ PYTHONPATH=$d/python \
+        TORCH_EXTENSIONS_DIR=/root/.cache/torch_extensions/py312_cu130-27b SGLANG_WEG2_TMS_OUT_DIR=/opt/flliper/tms-27b \
+        python $K/delta_prebuild.py --list /tmp/k-heavy.txt --report /opt/flliper/JIT_PREBUILD-27b-heavy.json \
+          --tree $d --base "${REV_27B}" --rev "${REV_27B}" ); \
+    fi; \
+    ( cd $d && DELTA_JOBS=$DJ DELTA_ENTRY_MAX_JOBS=${DELTA_ENTRY_MAX_JOBS} PYTHONPATH=$d/python \
+      TORCH_EXTENSIONS_DIR=/root/.cache/torch_extensions/py312_cu130-27b SGLANG_WEG2_TMS_OUT_DIR=/opt/flliper/tms-27b \
+      python $K/delta_prebuild.py --list /tmp/k-light.txt --report /opt/flliper/JIT_PREBUILD-27b.json \
+        --tree $d --base "${REV_27B}" --rev "${REV_27B}" ); \
+    d=/opt/flliper/src-nf; \
+    if grep -qvE '^[[:space:]]*(#|$)' $K/kernels-nf.txt; then \
+      ( cd $d && DELTA_JOBS=$DJ DELTA_ENTRY_MAX_JOBS=${DELTA_ENTRY_MAX_JOBS} PYTHONPATH=$d/python \
+        TORCH_EXTENSIONS_DIR=/root/.cache/torch_extensions/py312_cu130-nf SGLANG_WEG2_TMS_OUT_DIR=/opt/flliper/tms-nf \
+        python $K/delta_prebuild.py --list $K/kernels-nf.txt --report /opt/flliper/JIT_PREBUILD-nf.json \
+          --tree $d --base "${REV_NF}" --rev "${REV_NF}" ); \
+    fi; \
+    rm -f /tmp/k-heavy.txt /tmp/k-light.txt; \
+    for f in 27b nf; do \
+      test -z "$(git -C /opt/flliper/src-$f status --porcelain)" || { echo "FATAL: kernel-list prebuild changed src-$f"; exit 1; }; \
+    done
+
+# --- 7. Tools, seed, profiles, entry point, state mountpoints ----------------------
+# All of this changes often (profiles at unlock, tvm-ffi seed after new rig boots, BUILD_INFO) and stands
+# therefore BEHIND the front structure: a profile switch only costs these layers and the export.
+COPY assets/devtools/ /opt/flliper/devtools/
+COPY assets/arb-seed-27b/ /opt/flliper/arb-seed-27b/
+COPY assets/arb-seed-nf/ /opt/flliper/arb-seed-nf/
+COPY tools/profiles/ /opt/flliper/profiles/
+COPY assets/profiles/ /opt/flliper/profiles/
+# The py-spy symlink serves boot_deadman.sh:484 (rig tool, calls py-spy over the rig venv path).
+RUN chmod 0755 /opt/flliper/devtools/*.sh \
+    && mkdir -p /srv/flliper/htsglang-gpu/.venv/bin && ln -sf /opt/venv/bin/py-spy /srv/flliper/htsglang-gpu/.venv/bin/py-spy
+
+# tvm-ffi (sglang jit_kernel, among others Marlin FP8/NVFP4/INT4 for sm_86) is content-addressed and
+# path-independent (jit_kernel/utils.py:196-345, 600-700): the rig seed is read at RUNTIME, as far as
+# Sources and flags fit the tree -- the setup above doesn't need them, that's why it stands behind it.
+# assets/tvm-ffi/ is empty if prepare_context.sh ran without a seed.
+ARG SEED_TVM_FFI
+COPY assets/tvm-ffi/ /root/.cache/tvm-ffi/
+RUN set -eu; if [ "${SEED_TVM_FFI}" != "1" ]; then rm -rf /root/.cache/tvm-ffi/*; fi; \
+    M=$(/usr/local/cuda/bin/nvcc --version | sed -n 's/.*release \([0-9]*\)\..*/\1/p'); n=0; \
+    for e in /root/.cache/tvm-ffi/*/; do [ -d "$e" ] || continue; \
+      if find "$e" -name '*.so' -exec readelf -d {} \; 2>/dev/null | grep -oE 'libcudart\.so\.[0-9]+' | grep -qv "libcudart\.so\.$M$"; then \
+        rm -rf "$e"; n=$((n + 1)); fi; \
+    done; \
+    echo "tvm-ffi Saat: $(ls /root/.cache/tvm-ffi | wc -l) Eintraege (verworfen: $n mit fremder cudart-Hauptversion, Basis-nvcc $M)"
+
+RUN mkdir -p /etc/flliper \
+    && cp /opt/flliper/src-27b/docker/flliper-chat_template.jinja /etc/flliper/chat_template.jinja \
+    && install -m 0755 /opt/flliper/src-27b/docker/flliper-entrypoint.sh /usr/local/bin/flliper-entrypoint.sh
+COPY tools/entrypoint.sh /opt/flliper/entrypoint.sh
+# the healthcheck is docker/flliper/healthcheck.sh of the tree (make_flat_ctx.sh copies it into tools/), not a host file
+COPY tools/healthcheck.sh /opt/flliper/healthcheck.sh
+COPY BUILD_INFO.json /opt/flliper/BUILD_INFO.json
+COPY BUILD_INFO-27b.json BUILD_INFO-nf.json /opt/flliper/
+RUN chmod 0755 /opt/flliper/entrypoint.sh /opt/flliper/healthcheck.sh \
+    && mkdir -p /root/.cache/sglang/rigmon /root/.cache/flashinfer /root/.cache/torch_extensions \
+                /root/.cache/tvm-ffi /root/.cache/cute-dsl /root/.triton \
+                /root/.cache/torch_extensions/py312_cu130-27b /root/.cache/torch_extensions/py312_cu130-nf \
+                /var/lib/flliper/hicache-l3 /var/lib/flliper/hibernate \
+                /var/lib/flliper/evidence /var/lib/flliper/arb /var/lib/flliper/hicache
+
+# August ENV unchanged (server/planner mode), plus the loader path of the venv and stage B.
+# TORCH_CUDA_ARCH_LIST stays for the server mode as in August; the weg2 mode removes it
+# (otherwise the prebuilt barlink names *_cuda_86_120 wouldn't fit). Deliberately NOT set:
+# FLASHINFER_CUDA_ARCH_LIST, PYTORCH_CUDA_ALLOC_CONF.
+ARG REV_27B
+ARG REV_NF
+# push state of the revision from BUILD_INFO.json (prepare_context.sh): "pushed ..." or
+# "UNPUSHED, publication only after push by the user" -- host_publish.sh reads the label and locks.
+ARG PUSH_STATE=unbekannt
+# cu129|cu130 (host_build.sh CU), nur Label.
+# the build-arg name before the product rename (host_build.sh lives outside this tree and may still pass it) is the fallback
+ARG HTSGLANG_CUDA=
+ARG FLLIPER_CUDA=${HTSGLANG_CUDA:-cu130}
+# NO TORCH_EXTENSIONS_DIR (acceptance 25.09.): the prebuild places the extensions like the rig under
+# ~/.cache/torch_extensions/py312_cu130/<name>/ off (torch default without the variable); with the variable set, torch searches
+# below $TORCH_EXTENSIONS_DIR/<name>/ and the first boot rebuilds barlink_bar1_ext + hicache_hash (D1 checks this now).
+ENV LD_LIBRARY_PATH="/opt/venv/lib/python3.12/site-packages/nvidia/cu13/lib:${LD_LIBRARY_PATH}" \
+    TORCH_CUDA_ARCH_LIST="7.5 8.0 8.6 8.9 9.0 10.0 12.0" \
+    FLLIPER_BARLINK_LAUNCH_DUMP=0 \
+    HICACHE_STORAGE_DIR=/var/lib/flliper/hicache-l3 \
+    TRITON_CACHE_DIR=/root/.triton \
+    CUTE_DSL_CACHE_DIR=/root/.cache/cute-dsl \
+    FLLIPER_PLANNER_PROFILES=/root/.cache/sglang/planner_profiles.json \
+    FLLIPER_PLANNER_GRAPH_ANCHORS=/root/.cache/sglang/graph_mem_anchors.json \
+    SGLANG_WEG2_EVIDENCE_DIR=/var/lib/flliper/evidence \
+    SGLANG_WEG2_GPU_ARB=/var/lib/flliper/arb \
+    SGLANG_WEG2_STORE_ROOT=/var/lib/flliper/hicache \
+    FLLIPER_LINES="27b nf" \
+    FLLIPER_REVISION_27B=${REV_27B} \
+    FLLIPER_REVISION_NF=${REV_NF}
+
+# --- FLAT-4/5: fLLiper labels ------------------------------------------------------------------------------------
+# FLLIPER_VERSION / FLLIPER_SOURCE / FLLIPER_LOCK_SHA256 are baked into the context copy of this file by make_flat_ctx.sh.
+# B4 (decision pending): the source repo and the version scheme are PLACEHOLDERS; the label
+# io.github.efschu.flliper.placeholders names every value that is still one. An unbaked file (__...__) is refused.
+ARG FLASHINFER_LABEL=0.7.0
+ARG FLLIPER_VERSION=__FLLIPER_VERSION__
+ARG FLLIPER_SOURCE=__FLLIPER_SOURCE__
+ARG FLLIPER_PLACEHOLDERS=__FLLIPER_PLACEHOLDERS__
+ARG FLLIPER_LOCK_SHA256=__FLLIPER_LOCK_SHA256__
+# FLAT-6: the FlashInfer JIT seed (make_flat_ctx.sh bakes "<image>@<id12>", or "none"); declared here, not at step 3a, so it stays
+# out of the cache key of every RUN before the labels.
+ARG FI_SEED_FROM=none
+ARG CUDA_BASE
+RUN set -eu; for v in "${FLLIPER_VERSION}" "${FLLIPER_SOURCE}" "${FLLIPER_PLACEHOLDERS}" "${FLLIPER_LOCK_SHA256}"; do \
+      case "$v" in __*__) echo "FATAL (FLAT-5): Dockerfile not baked by make_flat_ctx.sh ($v)"; exit 1;; esac; done; \
+    echo "${REV_27B}" | grep -qxE '[0-9a-f]{40}' || { echo "FATAL: REV_27B is not a 40-hex SHA"; exit 1; }
+ENV FLLIPER_VERSION=${FLLIPER_VERSION} \
+    FLLIPER_REVISION=${REV_27B}
+LABEL org.opencontainers.image.title="fLLiper" \
+      org.opencontainers.image.version="${FLLIPER_VERSION}" \
+      org.opencontainers.image.revision="${REV_27B}" \
+      org.opencontainers.image.source="${FLLIPER_SOURCE}" \
+      org.opencontainers.image.licenses="Apache-2.0" \
+      org.opencontainers.image.description="fLLiper: prefill/decode flip serving on heterogeneous GPUs; slots 27b and nf from one tree; transport barlink BAR1 or NCCL" \
+      org.opencontainers.image.base.name="${CUDA_BASE}" \
+      io.github.efschu.flliper.slots="27b nf" \
+      io.github.efschu.flliper.revision="${REV_27B}" \
+      io.github.efschu.flliper.revision.27b="${REV_27B}" \
+      io.github.efschu.flliper.revision.nf="${REV_NF}" \
+      io.github.efschu.flliper.push_state="${PUSH_STATE}" \
+      io.github.efschu.flliper.cuda="${FLLIPER_CUDA}" \
+      io.github.efschu.flliper.kernel_wheel.sha256="${KERNEL_WHEEL_SHA256}" \
+      io.github.efschu.flliper.kernel_archs="86;120a" \
+      io.github.efschu.flliper.flashinfer="${FLASHINFER_LABEL}+2f3bc5ac" \
+      io.github.efschu.flliper.cute_dsl="4.7.1" \
+      io.github.efschu.flliper.nccl="2.28.9+cuda13.0" \
+      io.github.efschu.flliper.driver.expected="595.58.03" \
+      io.github.efschu.flliper.lock.sha256="${FLLIPER_LOCK_SHA256}" \
+      io.github.efschu.flliper.build="flat" \
+      io.github.efschu.flliper.fi_seed="${FI_SEED_FROM}" \
+      io.github.efschu.flliper.placeholders="${FLLIPER_PLACEHOLDERS}"
+
+# 30000 Server (MODE=server), 8780 Planner, 8770 rigmon, 30030 pdflip front (MODE=pdflip, alias MODE=weg2).
+EXPOSE 30000 8780 8770 30030
+STOPSIGNAL SIGTERM
+HEALTHCHECK --interval=30s --timeout=10s --start-period=7200s --retries=3 CMD ["/opt/flliper/healthcheck.sh"]
+ENTRYPOINT ["/opt/flliper/entrypoint.sh"]

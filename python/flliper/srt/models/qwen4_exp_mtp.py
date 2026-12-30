@@ -1,0 +1,440 @@
+"""Inference-only Qwen4-Exp MTP speculative decoding."""
+
+import copy
+import logging
+from contextlib import ExitStack
+from typing import Optional
+
+import torch
+from torch import nn
+from torch.nn.parameter import is_lazy
+from transformers import PretrainedConfig
+
+from flliper.srt.distributed import get_pp_group
+from flliper.srt.environ import envs
+from flliper.srt.eplb.expert_distribution import get_global_expert_distribution_recorder
+from flliper.srt.layers.layernorm import GemmaRMSNorm
+from flliper.srt.layers.logits_processor import LogitsProcessor
+from flliper.srt.layers.quantization.base_config import QuantizationConfig
+from flliper.srt.layers.rotary_embedding import window_rows
+from flliper.srt.layers.vocab_parallel_embedding import ParallelLMHead
+from flliper.srt.model_executor.forward_batch_info import ForwardBatch
+from flliper.srt.models.qwen3_5_mtp import (
+    _LM_HEAD_FROM_TARGET,
+    Qwen3_5ForCausalLMMTP,
+    Qwen3_5MtpLmHeadDeferred,
+    _mtp_quant_config,
+    mtp_builds_own_lm_head,
+)
+from flliper.srt.models.qwen4_exp import Qwen4ExpModel
+from flliper.srt.runtime_context import get_model, get_parallel, get_server_args
+from flliper.srt.speculative import formhp_mtp_prefill
+from flliper.srt.pdflip.vision_d_guard import note_draft_mm_without_embeds
+from flliper.srt.utils import add_prefix, is_npu
+
+logger = logging.getLogger(__name__)
+
+
+def _oracle_draft_recorder():
+    """Task #45: the draft-side half of the expert-oracle dump (rank 0, eager,
+    small forwards). None when FLLIPER_EXPERT_ORACLE_DUMP is unset."""
+    try:
+        from flliper.srt.layers.moe.expert_oracle_dump import active, record_draft
+
+        return record_draft if active() else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _trace_mtp_input(model, forward_batch, input_ids, input_embeds, hidden, fused=False):
+    """FLLIPER_SPEC_TRACE=N (fn4w 19.09.): the draft proposes like a context-free
+    bigram model, so log what it is FED -- per-row norms of the target hidden
+    (per hc slot), the embeddings and the fused input -- for the first N
+    draft forwards. Zero / constant / NaN rows name the broken handoff."""
+    import os
+
+    try:
+        n = int(os.environ.get("FLLIPER_SPEC_TRACE", "0") or 0)
+    except ValueError:
+        n = 0
+    if n <= 0 or hidden is None:
+        return
+    if hidden.is_cuda and torch.cuda.is_current_stream_capturing():
+        return  # no host syncs inside a graph capture; eager forwards only
+    done = getattr(model, "_trace_mtp_done", 0)
+    if done >= 2 * n:
+        return
+    model._trace_mtp_done = done + 1
+    try:
+        h = hidden.float()
+        rows = min(int(h.shape[0]), 4)
+        hc = int(getattr(model, "hc_count", 1) or 1)
+        msg = [
+            f"MTP-INPUT mode={forward_batch.forward_mode.name} fused={fused} "
+            f"shape={tuple(hidden.shape)} dtype={hidden.dtype} "
+            f"absmean={h.abs().mean().item():.4g} zero_frac={(h == 0).float().mean().item():.3f} "
+            f"nan={int(torch.isnan(h).sum().item())}"
+        ]
+        if not fused and h.shape[-1] % hc == 0 and hc > 1:
+            per = h[:rows].view(rows, hc, -1).norm(dim=-1)
+            msg.append(f"row_hc_norms={[[round(x, 2) for x in r] for r in per.tolist()]}")
+        else:
+            msg.append(f"row_norms={[round(x, 2) for x in h[:rows].norm(dim=-1).tolist()]}")
+        if input_ids is not None:
+            msg.append(f"input_ids={input_ids[:8].tolist()}")
+        if input_embeds is not None:
+            e = input_embeds.float()
+            msg.append(f"embed_absmean={e.abs().mean().item():.4g} embed_row_norms={[round(x, 2) for x in e[:rows].norm(dim=-1).tolist()]}")
+        logger.info(" ".join(msg))
+    except Exception as e:  # noqa: BLE001
+        logger.warning("MTP-INPUT trace skipped: %s", e)
+
+
+def _basalt_dense_stream(weights):
+    """D4-M1 (formhp-mtpfmt-1104): the checkpoint's MTP tensors with Basalt's dense section substituted where it holds them in BF16 /
+    F32 (HC mixers, router, shared-expert gate, norms -- the self-distilled section re-tuned all of them but the indexer). Q8_0
+    projections pass through unchanged: their loader takes Basalt's Q8_0 bytes itself (``formhp_mtp_basalt.basalt_dense_tensor``)."""
+    from flliper.srt import formhp_mtp_basalt as _fmb
+
+    for name, tensor in weights:
+        if name.startswith("mtp."):
+            hit = _fmb.basalt_dense_tensor(_fmb.short_name(name))
+            if hit is not None and hit[0] in ("bf16", "f32"):
+                sub = hit[1].reshape(tensor.shape).to(tensor.dtype)
+                a = _fmb.armed()
+                if a is not None:
+                    a.decisions["basalt_dense:" + hit[0]] += 1
+                yield name, sub
+                continue
+        yield name, tensor
+
+
+class Qwen4ExpForCausalLMMTP(Qwen3_5ForCausalLMMTP):
+    def __init__(
+        self,
+        config: PretrainedConfig,
+        quant_config: Optional[QuantizationConfig] = None,
+        prefix: str = "",
+    ) -> None:
+        nn.Module.__init__(self)
+
+        self.is_multimodal = hasattr(config, "text_config")
+        if self.is_multimodal:
+            config = config.text_config
+
+        # Deepcopy so MTP-only mutations below don't leak into the main model.
+        config = copy.deepcopy(config)
+        config.num_hidden_layers = 1
+        config.layer_types = ["full_attention"]
+        config.full_attention_interval = 1
+        config.ple_layer_ids = []
+
+        quant_config = _mtp_quant_config(quant_config)
+
+        self.config = config
+        self.tp_size = get_parallel().tp_size
+        self.quant_config = quant_config
+        self.pp_group = get_pp_group()
+        self.hidden_size = config.hidden_size
+        self.hc_count = config.hc_count
+        self._mtp_input_fusion = self._init_mtp_input_fusion(config)
+
+        self.model = Qwen4ExpModel(
+            config,
+            quant_config,
+            prefix=add_prefix("mtp", prefix),
+            is_nextn=True,
+        )
+        # THE DECISION OF THE BASE ALSO HOLDS HERE.
+        #
+        # This derivation calls `nn.Module.__init__` instead of `super().__init__`
+        # and attached the head DIRECTLY so far -- which made
+        # `build_mtp_lm_head` never, and with it not the deferred branch, which
+        # `lm_head_from_target()` controls. The draft-KV producer enters the
+        # Context manager (draft_kv_producer.py:127), the reader sat in a
+        # Path this boot does not take: fnFL2w137 printed the
+        # row #162 NEVER, while the census next `lm_head 1.18 GiB`
+        # showed (the target holds the same role quantized in 0.60).
+        #
+        # ONLY THE DECISION is taken over, NOT the build: the
+        # Arguments here are other than in `build_mtp_lm_head` --
+        # `prefix="model.shared_head.head"` instead of `"lm_head"` and
+        # `use_attn_tp_group`. Swapping the whole function would
+        # search weights under another name.
+        #
+        # WHAT IT SAVES: what gets built also pays the KV budget even after the
+        # Delete -- "the KV budget is profiled from mem_get_info, which
+        # therefore still charges every byte the build touched"
+        # (lm_head_from_target docstring; measured head_released 1212.5
+        # next to nvml_delta 5334.0 MiB in w134). A table that never
+        # is built, needs no release.
+        if not mtp_builds_own_lm_head(
+            _LM_HEAD_FROM_TARGET.get(),
+            getattr(config, "tie_word_embeddings", False),
+        ):
+            self.lm_head = Qwen3_5MtpLmHeadDeferred()
+        else:
+            self.lm_head = ParallelLMHead(
+                config.vocab_size,
+                config.hidden_size,
+                quant_config=quant_config,
+                prefix=add_prefix("model.shared_head.head", prefix),
+                use_attn_tp_group=get_server_args().enable_dp_lm_head,
+            )
+        self.logits_processor = LogitsProcessor(config)
+        # G15: an inference-only model carries no trainable parameter.
+        self.freeze_parameters()
+
+    def freeze_parameters(self) -> None:
+        """``requires_grad_(False)`` on every parameter of the draft.
+
+        G15 (metal G14 stage A, D.log:10214-10302): the draft-extend CUDA-graph
+        warm-up died in ``memory_pool.py:4559`` ``cache_v.div_(v_scale)`` with
+        "Output 0 of ViewBackward0 is a view and is being modified inplace".
+        Cause: this module builds the MTP input fusion from plain
+        ``nn.Linear`` (``fc_embedding``, ``fc_hidden``, ``fc``) -- whose weight
+        is ``requires_grad=True`` by default, unlike every flliper linear
+        (``ModelWeightParameter`` / ``GGUFUninitializedParameter`` are built
+        ``requires_grad=False``) -- and the capture warm-up runs the draft
+        forward WITHOUT ``inference_mode`` (``eagle_draft_extend_cuda_graph_
+        runner.py:478``). The fused hidden state therefore carries a grad_fn,
+        every torch-native op downstream keeps it (the GGUF dense/dequant
+        ``x @ w.T`` at M > 8 is one), and the k/v the attention backend writes
+        into the fp8 KV pool are in-place-divided split views of a grad
+        tensor. The GemmaRMSNorm / Qwen4Exp norm weights and the Linear biases
+        are default-``True`` too. No parameter of a served model is ever
+        trained, so the loader-side invariant is "all False": stated once here
+        for the draft, re-stated after ``load_weights`` (a post-load pass may
+        register a fresh ``Parameter``). Values are untouched.
+
+        G16 (metal G15 stage A attempt 5, D.log:6139-6187, 13.10.):
+        ``Module.requires_grad_`` raises ``ValueError: Attempted to use an
+        uninitialized parameter`` on a ``GGUFUninitializedParameter`` -- and a
+        GGUF-quantized draft is BORN with those: ``GGUFLinearMethod.
+        create_weights`` registers every ``qweight`` lazy (``gguf.py:1722``,
+        ``requires_grad=False`` explicitly) and only ``load_weights``
+        materializes it. So the G15 call in ``__init__`` killed the draft on
+        every GGUF rank before it loaded a byte (TP1/TP2: the solo-placement
+        shadow ranks build the draft on ``meta``, no ``load_weights`` at all,
+        ``model_runner.py:2437``; TP0 builds it the same lazy way through the
+        GGUF loader, ``loader.py:2705``). A lazy parameter is skipped here:
+        it is already ``requires_grad=False`` by construction (the sweep test
+        pins every loader site), ``materialize`` keeps the flag when it turns
+        the object into a plain ``Parameter``, and the call after
+        ``load_weights`` sees the then-materialized object and freezes it
+        like any other. A shadow's lazy parameters stay lazy for good -- that
+        rank never runs a draft forward, hence no autograd graph either.
+        """
+        for p in self.parameters():
+            if is_lazy(p):
+                continue
+            p.requires_grad_(False)
+
+    def load_weights(self, weights, is_mtp: bool = False):
+        from flliper.srt import formhp_mtp_basalt as _fmb
+
+        if _fmb.armed() is not None and _fmb.armed().basalt is not None:
+            weights = _basalt_dense_stream(weights)
+        loaded = super().load_weights(weights, is_mtp=is_mtp)
+        self.freeze_parameters()
+        return loaded
+
+    def _init_pre_fc_norms(self, config: PretrainedConfig) -> None:
+        self.pre_fc_norm_embedding = GemmaRMSNorm(
+            config.hidden_size, eps=config.rms_norm_eps
+        )
+        hidden_norm_size = (
+            self.hc_count * config.hidden_size
+            if self.hc_count > 1
+            else config.hidden_size
+        )
+        self.pre_fc_norm_hidden = GemmaRMSNorm(
+            hidden_norm_size, eps=config.rms_norm_eps
+        )
+
+    def _init_linear_projections(self, config: PretrainedConfig) -> None:
+        from flliper.srt import formhp_mtp_basalt as _fmb
+
+        a = _fmb.armed()
+        if a is not None and a.fmt == "q2q8":
+            # D4-M1 (formhp-mtpfmt-1104): Basalt's Q8_0 set holds the fusion projections (model_sections.py:352-356)
+            from flliper.srt.layers.quantization.formhp_mtp_quant_methods import FormhpQ8_0Linear
+
+            self.fc_embedding = FormhpQ8_0Linear(config.hidden_size, config.hidden_size, "fc_embedding.weight")
+            self.fc_hidden = FormhpQ8_0Linear(config.hidden_size, config.hidden_size, "fc_hidden.weight")
+            a.decisions["q8_0:fusion"] += 2
+            return
+        self.fc_embedding = nn.Linear(
+            config.hidden_size, config.hidden_size, bias=False
+        )
+        self.fc_hidden = nn.Linear(config.hidden_size, config.hidden_size, bias=False)
+
+    def _init_standard_fusion(self, config: PretrainedConfig):
+        self.fc = nn.Linear(2 * config.hidden_size, config.hidden_size, bias=False)
+        self._init_pre_fc_norms(config)
+        return self._fuse_standard
+
+    def _init_mtp_input_fusion(self, config: PretrainedConfig):
+        if self.hc_count <= 1:
+            return self._init_standard_fusion(config)
+
+        self._init_linear_projections(config)
+        self._init_pre_fc_norms(config)
+        return self._fuse_residual_linear_shared
+
+    def _fuse_residual_linear_shared(
+        self, input_embeds: torch.Tensor, hidden_states: torch.Tensor
+    ) -> torch.Tensor:
+        input_embeds = self.fc_embedding(self.pre_fc_norm_embedding(input_embeds))
+        orig_shape = hidden_states.shape
+        hidden_states = self.pre_fc_norm_hidden(hidden_states)
+        decoder_view = hidden_states.view(
+            *hidden_states.shape[:-1], self.hc_count, self.hidden_size
+        )
+        encoder_inputs = self.fc_hidden(decoder_view)
+        return (input_embeds.unsqueeze(-2) + encoder_inputs).view(orig_shape)
+
+    def _fuse_standard(
+        self, input_embeds: torch.Tensor, hidden_states: torch.Tensor
+    ) -> torch.Tensor:
+        input_embeds = self.pre_fc_norm_embedding(input_embeds)
+        hidden_states = self.pre_fc_norm_hidden(hidden_states)
+        return self.fc(torch.cat((input_embeds, hidden_states), dim=-1))
+
+    def _npu_quant_context(self):
+        exit_stack = ExitStack()
+        if (
+            is_npu()
+            and self.quant_config is None
+            and get_model().quantization is not None
+        ):
+            exit_stack.enter_context(envs.FLLIPER_DEEPEP_BF16_DISPATCH.override(True))
+            exit_stack.enter_context(
+                envs.DEEP_NORMAL_MODE_USE_INT8_QUANT.override(False)
+            )
+        return exit_stack
+
+    def _prepare_input_embeds(
+        self,
+        input_ids: torch.Tensor,
+        forward_batch: ForwardBatch,
+        input_embeds: Optional[torch.Tensor],
+    ) -> torch.Tensor:
+        assert input_embeds is None
+        input_embeds = forward_batch.mm_input_embeds
+        if (
+            forward_batch.forward_mode.is_extend()
+            and forward_batch.contains_mm_inputs()
+            and not forward_batch.forward_mode.is_draft_extend_v2()
+            and not note_draft_mm_without_embeds(input_embeds, forward_batch)
+        ):
+            last_indices = (
+                forward_batch.extend_start_loc + forward_batch.extend_seq_lens - 1
+            ).long()
+            input_embeds[last_indices] = self.model.embed_tokens(
+                input_ids[last_indices]
+            )
+        if input_embeds is None:
+            input_embeds = self.model.embed_tokens(input_ids)
+        return input_embeds
+
+    def _set_hc_logits_hidden_states(
+        self,
+        logits_output,
+        hc_hidden_states: Optional[torch.Tensor],
+        forward_batch: ForwardBatch,
+    ) -> None:
+        if hc_hidden_states is None:
+            return
+
+        # The EAGLE v2 future map holds one hidden state per request;
+        # reduce a token-shaped draft-extend HC tensor to its last token per request.
+        if forward_batch.forward_mode.is_draft_extend_v2():
+            # Mirror LogitsProcessor: the graph path selects rows via
+            # spec_info.select_index and the worker no longer re-indexes them.
+            select_index = forward_batch.spec_info.select_index
+            if select_index is not None:
+                hc_hidden_states = hc_hidden_states[select_index]
+        elif (
+            forward_batch.extend_seq_lens is not None
+            and hc_hidden_states.shape[0] != forward_batch.extend_seq_lens.shape[0]
+        ):
+            last_index = (
+                torch.cumsum(forward_batch.extend_seq_lens.to(torch.int64), dim=0) - 1
+            )
+            hc_hidden_states = hc_hidden_states[last_index]
+
+        assert hc_hidden_states.shape[-1] == self.hc_count * self.hidden_size
+        logits_output.hidden_states = hc_hidden_states
+
+    @torch.no_grad()
+    def weight_name_needed(self, name: str):
+        """Loader veto BEFORE a checkpoint tensor is read (see
+        Qwen4ExpForConditionalGeneration.weight_name_needed). fn4f/fn4g
+        19.09.: without it the draft runner read every tensor of the 144 GB
+        checkpoint through the pread loader's shard buffers and the host ran
+        out of memory. ``load_weights`` keeps only the ``mtp`` namespace; the
+        embedding and lm_head are shared in from the target."""
+        return "mtp" in name
+
+    def _ring_rows(self, input_embeds, hidden_states, positions, forward_batch):
+        """The K/V cells of prompt rows (formhp_mtp_prefill's ``fill``): the input fusion and the one layer's K/V part."""
+        fused = self._mtp_input_fusion(input_embeds, hidden_states)
+        with window_rows.scope(window_rows.rotary_of(self.model.layers), positions, use=window_rows.for_loop(True, False, positions)):
+            return self.model.layers[self.model.start_layer].mtp_ring_rows(positions, fused, forward_batch)
+
+    def forward(
+        self,
+        input_ids: torch.Tensor,
+        positions: torch.Tensor,
+        forward_batch: ForwardBatch,
+        input_embeds: Optional[torch.Tensor] = None,
+        **kwargs,
+    ):
+        with self._npu_quant_context():
+            input_embeds = self._prepare_input_embeds(
+                input_ids, forward_batch, input_embeds
+            )
+            hidden_states = forward_batch.spec_info.hidden_states
+            _trace_mtp_input(self, forward_batch, input_ids, input_embeds, hidden_states)
+            _oracle = _oracle_draft_recorder()
+            if _oracle is not None and not forward_batch.forward_mode.is_idle():
+                _oracle("in", hidden_states)
+            if not forward_batch.forward_mode.is_idle():
+                part = formhp_mtp_prefill.plan(forward_batch, int(input_ids.shape[0]))
+                if part is not None:
+                    # qwen-mtp-1224: K/V of the rows a draft may read, then on with each request's last row alone
+                    input_ids, positions, forward_batch, input_embeds, hidden_states = formhp_mtp_prefill.run(
+                        part, input_ids, positions, forward_batch, input_embeds, hidden_states, self._ring_rows
+                    )
+                hidden_states = self._mtp_input_fusion(input_embeds, hidden_states)
+                _trace_mtp_input(self, forward_batch, None, None, hidden_states, fused=True)
+                if _oracle is not None:
+                    _oracle("fused", hidden_states)
+
+            with get_global_expert_distribution_recorder().disable_this_region():
+                model_output = self.model(
+                    input_ids,
+                    positions,
+                    forward_batch,
+                    hidden_states,
+                )
+
+            hc_hidden_states = None
+            if isinstance(model_output, tuple):
+                hidden_states, hc_hidden_states = model_output
+            else:
+                hidden_states = model_output
+            if _oracle is not None:
+                _oracle("out", hidden_states)
+
+        logits_output = self.logits_processor(
+            input_ids, hidden_states, self.lm_head, forward_batch
+        )
+        self._set_hc_logits_hidden_states(
+            logits_output, hc_hidden_states, forward_batch
+        )
+        return logits_output
+
+
+EntryClass = [Qwen4ExpForCausalLMMTP]

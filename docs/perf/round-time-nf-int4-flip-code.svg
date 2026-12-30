@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="904" viewBox="0 0 1180 904" font-family="DejaVu Sans Mono" style="font-family: 'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">
+<title>Qwen3.8-Flash-Next INT4 · Flip · decode round time over context depth (text type: code)</title>
+<rect width="1180" height="904" fill="#1b1d21"/>
+<text x="16" y="30" font-size="15" fill="#ffffff" font-weight="bold">Qwen3.8-Flash-Next INT4 · Flip · decode round time over context depth (text type: code)</text>
+<text x="16" y="49" font-size="11" fill="rgb(128,134,143)">INT4 mixed · MTP INT4 (3 draft tokens) · KV fp8_e4m3 · D: TP3 · 5090 + 2x3080 · run-15</text>
+<text x="16" y="68" font-size="11" fill="rgb(128,134,143)">Decode round time (ms; median over the rounds with bs = seats; slowest of the 3 TP ranks, GPU time only), per seats (bs), cache state and prompt depth per seat</text>
+<line x1="78" y1="536.0" x2="910" y2="536.0" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="540.0" font-size="11" fill="rgb(128,134,143)" text-anchor="end">0</text>
+<line x1="78" y1="473.1" x2="910" y2="473.1" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="477.1" font-size="11" fill="rgb(128,134,143)" text-anchor="end">10</text>
+<line x1="78" y1="410.3" x2="910" y2="410.3" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="414.3" font-size="11" fill="rgb(128,134,143)" text-anchor="end">20</text>
+<line x1="78" y1="347.4" x2="910" y2="347.4" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="351.4" font-size="11" fill="rgb(128,134,143)" text-anchor="end">30</text>
+<line x1="78" y1="284.6" x2="910" y2="284.6" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="288.6" font-size="11" fill="rgb(128,134,143)" text-anchor="end">40</text>
+<line x1="78" y1="221.7" x2="910" y2="221.7" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="225.7" font-size="11" fill="rgb(128,134,143)" text-anchor="end">50</text>
+<line x1="78" y1="158.9" x2="910" y2="158.9" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="162.9" font-size="11" fill="rgb(128,134,143)" text-anchor="end">60</text>
+<line x1="78" y1="96.0" x2="910" y2="96.0" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="100.0" font-size="11" fill="rgb(128,134,143)" text-anchor="end">70</text>
+<line x1="78.0" y1="96" x2="78.0" y2="536" stroke="#2c2f35" stroke-width="1"/>
+<text x="78.0" y="554" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">0</text>
+<line x1="179.0" y1="96" x2="179.0" y2="536" stroke="#2c2f35" stroke-width="1"/>
+<text x="179.0" y="554" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">32k</text>
+<line x1="279.9" y1="96" x2="279.9" y2="536" stroke="#2c2f35" stroke-width="1"/>
+<text x="279.9" y="554" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">64k</text>
+<line x1="380.9" y1="96" x2="380.9" y2="536" stroke="#2c2f35" stroke-width="1"/>
+<text x="380.9" y="554" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">96k</text>
+<line x1="481.9" y1="96" x2="481.9" y2="536" stroke="#2c2f35" stroke-width="1"/>
+<text x="481.9" y="554" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">128k</text>
+<line x1="582.9" y1="96" x2="582.9" y2="536" stroke="#2c2f35" stroke-width="1"/>
+<text x="582.9" y="554" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">160k</text>
+<line x1="683.8" y1="96" x2="683.8" y2="536" stroke="#2c2f35" stroke-width="1"/>
+<text x="683.8" y="554" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">192k</text>
+<line x1="784.8" y1="96" x2="784.8" y2="536" stroke="#2c2f35" stroke-width="1"/>
+<text x="784.8" y="554" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">224k</text>
+<line x1="885.8" y1="96" x2="885.8" y2="536" stroke="#2c2f35" stroke-width="1"/>
+<text x="885.8" y="554" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">256k</text>
+<text x="494.0" y="574" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">prompt depth per seat (tokens, linear axis)</text>
+<polyline fill="none" stroke="#ffffff" stroke-width="2.2" stroke-dasharray="7 4" points="91.6,377.0 132.2,375.1 184.5,368.8 288.3,377.0 394.9,361.6 712.4,370.7 881.4,366.3"/>
+<circle cx="91.6" cy="377.0" r="3.4" fill="#ffffff"/>
+<circle cx="132.2" cy="375.1" r="3.4" fill="#ffffff"/>
+<circle cx="184.5" cy="368.8" r="3.4" fill="#ffffff"/>
+<circle cx="288.3" cy="377.0" r="3.4" fill="#ffffff"/>
+<circle cx="394.9" cy="361.6" r="3.4" fill="#ffffff"/>
+<circle cx="712.4" cy="370.7" r="3.4" fill="#ffffff"/>
+<circle cx="881.4" cy="366.3" r="3.4" fill="#ffffff"/>
+<polyline fill="none" stroke="#ffffff" stroke-width="2.2" points="91.6,386.1 132.2,399.0 184.5,397.1 288.3,398.3 394.9,397.7 712.4,395.2 881.4,396.5"/>
+<circle cx="91.6" cy="386.1" r="3.4" fill="#ffffff"/>
+<circle cx="132.2" cy="399.0" r="3.4" fill="#ffffff"/>
+<circle cx="184.5" cy="397.1" r="3.4" fill="#ffffff"/>
+<circle cx="288.3" cy="398.3" r="3.4" fill="#ffffff"/>
+<circle cx="394.9" cy="397.7" r="3.4" fill="#ffffff"/>
+<circle cx="712.4" cy="395.2" r="3.4" fill="#ffffff"/>
+<circle cx="881.4" cy="396.5" r="3.4" fill="#ffffff"/>
+<polyline fill="none" stroke="#4f9de0" stroke-width="2.2" stroke-dasharray="7 4" points="121.8,296.8 162.4,303.7 214.7,300.3 320.2,278.9 425.0,285.2 744.3,290.9"/>
+<circle cx="121.8" cy="296.8" r="3.4" fill="#4f9de0"/>
+<circle cx="162.4" cy="303.7" r="3.4" fill="#4f9de0"/>
+<circle cx="214.7" cy="300.3" r="3.4" fill="#4f9de0"/>
+<circle cx="320.2" cy="278.9" r="3.4" fill="#4f9de0"/>
+<circle cx="425.0" cy="285.2" r="3.4" fill="#4f9de0"/>
+<circle cx="744.3" cy="290.9" r="3.4" fill="#4f9de0"/>
+<polyline fill="none" stroke="#4f9de0" stroke-width="2.2" points="121.8,330.1 162.4,329.8 214.7,316.9 320.2,319.1 425.0,311.6 744.3,298.4"/>
+<circle cx="121.8" cy="330.1" r="3.4" fill="#4f9de0"/>
+<circle cx="162.4" cy="329.8" r="3.4" fill="#4f9de0"/>
+<circle cx="214.7" cy="316.9" r="3.4" fill="#4f9de0"/>
+<circle cx="320.2" cy="319.1" r="3.4" fill="#4f9de0"/>
+<circle cx="425.0" cy="311.6" r="3.4" fill="#4f9de0"/>
+<circle cx="744.3" cy="298.4" r="3.4" fill="#4f9de0"/>
+<polyline fill="none" stroke="#f08a6c" stroke-width="2.2" stroke-dasharray="7 4" points="121.8,235.5 162.4,225.2 214.7,231.1 320.2,185.6 425.0,185.9 744.3,210.7"/>
+<circle cx="121.8" cy="235.5" r="3.4" fill="#f08a6c"/>
+<circle cx="162.4" cy="225.2" r="3.4" fill="#f08a6c"/>
+<circle cx="214.7" cy="231.1" r="3.4" fill="#f08a6c"/>
+<circle cx="320.2" cy="185.6" r="3.4" fill="#f08a6c"/>
+<circle cx="425.0" cy="185.9" r="3.4" fill="#f08a6c"/>
+<circle cx="744.3" cy="210.7" r="3.4" fill="#f08a6c"/>
+<polyline fill="none" stroke="#f08a6c" stroke-width="2.2" points="121.8,261.9 162.4,201.0 214.7,217.9"/>
+<circle cx="121.8" cy="261.9" r="3.4" fill="#f08a6c"/>
+<circle cx="162.4" cy="201.0" r="3.8" fill="#1b1d21" stroke="#f08a6c" stroke-width="1.6"/>
+<circle cx="214.7" cy="217.9" r="3.4" fill="#f08a6c"/>
+<text x="934" y="102" font-size="12" fill="#f0f1f2" font-weight="bold">Seats / cache (code)</text>
+<line x1="934" y1="120" x2="960" y2="120" stroke="#ffffff" stroke-width="2.2" stroke-dasharray="7 4"/>
+<text x="968" y="124" font-size="11" fill="#f0f1f2">bs1 cold</text>
+<text x="968" y="137" font-size="10" fill="rgb(128,134,143)">7 of 7 cells</text>
+<line x1="934" y1="157" x2="960" y2="157" stroke="#ffffff" stroke-width="2.2"/>
+<text x="968" y="161" font-size="11" fill="#f0f1f2">bs1 warm</text>
+<text x="968" y="174" font-size="10" fill="rgb(128,134,143)">7 of 7 cells</text>
+<line x1="934" y1="194" x2="960" y2="194" stroke="#4f9de0" stroke-width="2.2" stroke-dasharray="7 4"/>
+<text x="968" y="198" font-size="11" fill="#f0f1f2">bs3 cold</text>
+<text x="968" y="211" font-size="10" fill="rgb(128,134,143)">6 of 7 cells</text>
+<line x1="934" y1="231" x2="960" y2="231" stroke="#4f9de0" stroke-width="2.2"/>
+<text x="968" y="235" font-size="11" fill="#f0f1f2">bs3 warm</text>
+<text x="968" y="248" font-size="10" fill="rgb(128,134,143)">6 of 7 cells</text>
+<line x1="934" y1="268" x2="960" y2="268" stroke="#f08a6c" stroke-width="2.2" stroke-dasharray="7 4"/>
+<text x="968" y="272" font-size="11" fill="#f0f1f2">bs6 cold</text>
+<text x="968" y="285" font-size="10" fill="rgb(128,134,143)">6 of 7 cells</text>
+<line x1="934" y1="305" x2="960" y2="305" stroke="#f08a6c" stroke-width="2.2"/>
+<text x="968" y="309" font-size="11" fill="#f0f1f2">bs6 warm</text>
+<text x="968" y="322" font-size="10" fill="rgb(128,134,143)">3 of 7 cells</text>
+<circle cx="940" cy="346" r="3.8" fill="#1b1d21" stroke="rgb(128,134,143)" stroke-width="1.6"/>
+<text x="952" y="350" font-size="10" fill="rgb(128,134,143)">fewer than</text>
+<text x="952" y="362" font-size="10" fill="rgb(128,134,143)">100 rounds</text>
+<text x="16" y="598" font-size="10" fill="rgb(128,134,143)">Source: run-15 (matrix ended early, server stopped); matrix results</text>
+<text x="16" y="611" font-size="10" fill="rgb(128,134,143)">    and D log; 1 measured cell per point (1 run per cell, no repeats).</text>
+<text x="16" y="624" font-size="10" fill="rgb(128,134,143)">Instrument: SERVER LOG, 'Decode rank batch' gpu-ms per rank, per round the maximum over the 3 ranks, median over the rounds with bs = seats inside the overlap window.</text>
+<text x="16" y="637" font-size="10" fill="rgb(128,134,143)">GPU time of one speculative round (draft + verify), without host gaps between rounds.</text>
+<text x="16" y="650" font-size="10" fill="rgb(128,134,143)">Cold = first generation of the text (PLE page faults, +3..+10 ms per round); warm = identical repeat. x = prompt tokens per seat: bs3/bs6 prompts carry a ~10k-token novel block per seat,</text>
+<text x="16" y="663" font-size="10" fill="rgb(128,134,143)">    so their points sit ~10k right of bs1.</text>
+<text x="16" y="676" font-size="10" fill="rgb(128,134,143)">Valid cell (27B matrix rules): all seats answered, overlap of all seats &gt;= 1.5 s, log shows bs = seats (median, &gt;= 80 % of rounds), &gt;= 8 rounds, no park-pressure event, no flip</text>
+<text x="16" y="689" font-size="10" fill="rgb(128,134,143)">    begin inside the window.</text>
+<text x="16" y="702" font-size="10" fill="rgb(128,134,143)">Empty: 64k bs6 warm -- seats did not decode together (overlap -5.65 s, needs 1.5 s) [also invalid in the matrix tool].</text>
+<text x="16" y="715" font-size="10" fill="rgb(128,134,143)">Empty: 97k bs6 warm -- seats did not decode together (overlap -9.00 s, needs 1.5 s) [also invalid in the matrix tool].</text>
+<text x="16" y="728" font-size="10" fill="rgb(128,134,143)">Empty: 200k bs6 warm -- seats did not decode together (overlap -6.19 s, needs 1.5 s) [also invalid in the matrix tool].</text>
+<text x="16" y="741" font-size="10" fill="rgb(128,134,143)">Empty: 257k bs3 cold+warm -- not run, prompt + answer 263776 &gt; context 262144 (257k is bs1 only).</text>
+<text x="16" y="754" font-size="10" fill="rgb(128,134,143)">Empty: 257k bs6 cold+warm -- not run, prompt + answer 263776 &gt; context 262144 (257k is bs1 only).</text>
+<text x="16" y="767" font-size="10" fill="rgb(128,134,143)">Hollow points are thin (&lt; 100 rounds): 16k bs6 warm (n=19).</text>
+<text x="16" y="784" font-size="10" fill="#f0f1f2">n per point = rounds at the given seat count in the overlap window (columns: nominal depth; '-' = not drawn)</text>
+<text x="286" y="797" font-size="10" fill="#f0f1f2" text-anchor="end">4k</text>
+<text x="360" y="797" font-size="10" fill="#f0f1f2" text-anchor="end">16k</text>
+<text x="434" y="797" font-size="10" fill="#f0f1f2" text-anchor="end">32k</text>
+<text x="508" y="797" font-size="10" fill="#f0f1f2" text-anchor="end">64k</text>
+<text x="582" y="797" font-size="10" fill="#f0f1f2" text-anchor="end">97k</text>
+<text x="656" y="797" font-size="10" fill="#f0f1f2" text-anchor="end">200k</text>
+<text x="730" y="797" font-size="10" fill="#f0f1f2" text-anchor="end">257k</text>
+<line x1="16" y1="807" x2="26" y2="807" stroke="#ffffff" stroke-width="2"/>
+<text x="32" y="810" font-size="10" fill="#f0f1f2">bs1 cold</text>
+<text x="286" y="810" font-size="10" fill="rgb(128,134,143)" text-anchor="end">133</text>
+<text x="360" y="810" font-size="10" fill="rgb(128,134,143)" text-anchor="end">155</text>
+<text x="434" y="810" font-size="10" fill="rgb(128,134,143)" text-anchor="end">168</text>
+<text x="508" y="810" font-size="10" fill="rgb(128,134,143)" text-anchor="end">165</text>
+<text x="582" y="810" font-size="10" fill="rgb(128,134,143)" text-anchor="end">140</text>
+<text x="656" y="810" font-size="10" fill="rgb(128,134,143)" text-anchor="end">151</text>
+<text x="730" y="810" font-size="10" fill="rgb(128,134,143)" text-anchor="end">155</text>
+<line x1="16" y1="820" x2="26" y2="820" stroke="#ffffff" stroke-width="2"/>
+<text x="32" y="823" font-size="10" fill="#f0f1f2">bs1 warm</text>
+<text x="286" y="823" font-size="10" fill="rgb(128,134,143)" text-anchor="end">132</text>
+<text x="360" y="823" font-size="10" fill="rgb(128,134,143)" text-anchor="end">149</text>
+<text x="434" y="823" font-size="10" fill="rgb(128,134,143)" text-anchor="end">150</text>
+<text x="508" y="823" font-size="10" fill="rgb(128,134,143)" text-anchor="end">143</text>
+<text x="582" y="823" font-size="10" fill="rgb(128,134,143)" text-anchor="end">167</text>
+<text x="656" y="823" font-size="10" fill="rgb(128,134,143)" text-anchor="end">164</text>
+<text x="730" y="823" font-size="10" fill="rgb(128,134,143)" text-anchor="end">174</text>
+<line x1="16" y1="833" x2="26" y2="833" stroke="#4f9de0" stroke-width="2"/>
+<text x="32" y="836" font-size="10" fill="#f0f1f2">bs3 cold</text>
+<text x="286" y="836" font-size="10" fill="rgb(128,134,143)" text-anchor="end">146</text>
+<text x="360" y="836" font-size="10" fill="rgb(128,134,143)" text-anchor="end">148</text>
+<text x="434" y="836" font-size="10" fill="rgb(128,134,143)" text-anchor="end">149</text>
+<text x="508" y="836" font-size="10" fill="rgb(128,134,143)" text-anchor="end">141</text>
+<text x="582" y="836" font-size="10" fill="rgb(128,134,143)" text-anchor="end">168</text>
+<text x="656" y="836" font-size="10" fill="rgb(128,134,143)" text-anchor="end">145</text>
+<text x="730" y="836" font-size="10" fill="rgb(128,134,143)" text-anchor="end">-</text>
+<line x1="16" y1="846" x2="26" y2="846" stroke="#4f9de0" stroke-width="2"/>
+<text x="32" y="849" font-size="10" fill="#f0f1f2">bs3 warm</text>
+<text x="286" y="849" font-size="10" fill="rgb(128,134,143)" text-anchor="end">148</text>
+<text x="360" y="849" font-size="10" fill="rgb(128,134,143)" text-anchor="end">143</text>
+<text x="434" y="849" font-size="10" fill="rgb(128,134,143)" text-anchor="end">146</text>
+<text x="508" y="849" font-size="10" fill="rgb(128,134,143)" text-anchor="end">141</text>
+<text x="582" y="849" font-size="10" fill="rgb(128,134,143)" text-anchor="end">158</text>
+<text x="656" y="849" font-size="10" fill="rgb(128,134,143)" text-anchor="end">162</text>
+<text x="730" y="849" font-size="10" fill="rgb(128,134,143)" text-anchor="end">-</text>
+<line x1="16" y1="859" x2="26" y2="859" stroke="#f08a6c" stroke-width="2"/>
+<text x="32" y="862" font-size="10" fill="#f0f1f2">bs6 cold</text>
+<text x="286" y="862" font-size="10" fill="rgb(128,134,143)" text-anchor="end">137</text>
+<text x="360" y="862" font-size="10" fill="rgb(128,134,143)" text-anchor="end">150</text>
+<text x="434" y="862" font-size="10" fill="rgb(128,134,143)" text-anchor="end">152</text>
+<text x="508" y="862" font-size="10" fill="rgb(128,134,143)" text-anchor="end">156</text>
+<text x="582" y="862" font-size="10" fill="rgb(128,134,143)" text-anchor="end">158</text>
+<text x="656" y="862" font-size="10" fill="rgb(128,134,143)" text-anchor="end">142</text>
+<text x="730" y="862" font-size="10" fill="rgb(128,134,143)" text-anchor="end">-</text>
+<line x1="16" y1="872" x2="26" y2="872" stroke="#f08a6c" stroke-width="2"/>
+<text x="32" y="875" font-size="10" fill="#f0f1f2">bs6 warm</text>
+<text x="286" y="875" font-size="10" fill="rgb(128,134,143)" text-anchor="end">141</text>
+<text x="360" y="875" font-size="10" fill="rgb(128,134,143)" text-anchor="end">19</text>
+<text x="434" y="875" font-size="10" fill="rgb(128,134,143)" text-anchor="end">145</text>
+<text x="508" y="875" font-size="10" fill="rgb(128,134,143)" text-anchor="end">-</text>
+<text x="582" y="875" font-size="10" fill="rgb(128,134,143)" text-anchor="end">-</text>
+<text x="656" y="875" font-size="10" fill="rgb(128,134,143)" text-anchor="end">-</text>
+<text x="730" y="875" font-size="10" fill="rgb(128,134,143)" text-anchor="end">-</text>
+</svg>

@@ -1,0 +1,4 @@
+*.o
+*.so
+formhp_door_gpu_selftest
+formhp_door_gpu_selftest_nofence

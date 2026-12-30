@@ -1,0 +1,43 @@
+# Rig-Dashboard (rigdash): live P-Prefill / D-Prefill / Decode tok/s, flips,
+# cards, containers and the gpuq plan, on http://192.0.2.101:8890/ .
+#
+# Read-only towards every model: it tails the pdflip boot logs by byte offset,
+# asks nvidia-smi (no CUDA context -- unlike the old planner it never pins the
+# driver, so a driver reload does not have to stop it), `docker ps` on the
+# hypervisor host over ssh, gpuq's GET API, and GET /pdflip/state every 10 s.
+#
+# Runs from a DEPLOYED copy (/opt/rigdash/current -> releases/<sha>), never
+# from a git worktree somebody else can delete (the defect recorded in
+# htsglang-planner.service, 2026-08-12). Deploy/update: deploy/install.sh.
+#
+# State dir: /var/lib/flliper (F0-F, rename). install.sh keeps /var/lib/rigdash instead when that is where this rig's
+# history.sqlite already lies and /var/lib/flliper has none (it substitutes --state-dir and StateDirectory= then).
+
+[Unit]
+Description=Rig-Dashboard live (rigdash, read-only, LAN :8890)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=20
+
+[Service]
+Type=exec
+WorkingDirectory=/opt/rigdash/current
+# --release-profile: which profiles the start-line wizard offers (27B INT8 drq + NF H91).
+ExecStart=/usr/bin/python3 -m rigdash --host 0.0.0.0 --port 8890 --front http://127.0.0.1:30030 --state-dir /var/lib/flliper --release-profile 27b-release-draft --release-profile nf-h91
+StateDirectory=flliper
+Environment=PYTHONUNBUFFERED=1
+# ssh reads the `hypervisor` alias and key from ~/.ssh
+Environment=HOME=/root
+# Restart=always, not on-failure: a clean SIGTERM from outside must not leave
+# the page silently gone (same finding as gpuq.service, 2026-09-04).
+Restart=always
+RestartSec=3
+Nice=5
+# 2G: Kopplungs-Worker (RSS 612 MiB) + Dienst; der Orakel-Kindprozess (Spitze 1,75 GiB) laeuft in eigenem Scope (--oracle-prefix auto)
+MemoryMax=2G
+NoNewPrivileges=yes
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

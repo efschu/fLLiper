@@ -1,0 +1,538 @@
+fLLiper
+Copyright 2026 the fLLiper contributors
+
+This product is derived from SGLang (https://github.com/sgl-project/sglang),
+Copyright the SGLang Team, licensed under the Apache License 2.0.
+
+fLLiper is licensed under the Apache License, Version 2.0 (see LICENSE).
+Files taken from SGLang keep their original copyright and license headers.
+The starting point was SGLang commit 82e7cdcff9 of 12 July 2026. What was
+changed since, and what was taken over from SGLang later on, is described in
+CHANGES_FROM_SGLANG.md.
+
+The names "SGLang" and its logos are not used by this project to name
+itself and no endorsement by the SGLang Team is implied.
+
+
+=== Third-party components included in this repository ===
+
+The components below are part of the source tree. Each is used under its own
+license. The license texts are in licenses/ or next to the component, as each
+entry says. For the Apache License 2.0 the text is LICENSE in this directory.
+This list is not a substitute for the license and copyright headers inside
+the individual files, which govern those files.
+
+Sections 1 to 5 are about this repository. The container image holds the
+repository and, beside it, whole packages of others: they are in section 7.
+
+Paths without a leading directory of their own are below python/flliper/.
+
+
+0. Not under the Apache License
+
+  tools/rtx_driver/dmabuf_holder/ is this project's own kernel module and is
+  licensed under the GNU General Public License, version 2 (COPYING beside
+  it). The server opens its device file and is not linked with it.
+
+
+1. Components added by fLLiper: whole files
+
+  torch_memory_saver (C/C++ sources, version 0.0.9.post1)
+    License:   MIT, Copyright (c) 2024 fzyzcjy
+    Location:  srt/pdflip/tms_csrc/ (LICENSE, PATCH.md)
+    Note:      vendored with local patches, listed in PATCH.md.
+
+  llama.cpp / ggml (https://github.com/ggml-org/llama.cpp)
+    License:   MIT, Copyright (c) 2023-2026 The ggml authors
+               (licenses/ggml-MIT.txt)
+    Location:  jit_kernel/csrc/gguf_llama_mmq/ (commit 0ec4027a2a),
+               srt/expfmt/csrc/ggml_vendor/, jit_kernel/csrc/gguf_iq_mmq/;
+               and, as SGLang already carried it,
+               sgl-kernel/csrc/quantization/gguf/ and a function in
+               sgl-kernel/csrc/cpu/vec.h. Format constants and tables are
+               used by the GGUF loaders in srt/model_loader/ and srt/expfmt/.
+               The aligned activations of
+               srt/layers/moe/formhp_csrc/formhp_gguf_wide.cuh are after
+               block_q8_1_mmq and float8 of ggml-cuda/mmq.cuh.
+
+  ExLlamaV3 (https://github.com/turboderp-org/exllamav3, version 1.6.7)
+    License:   MIT, Copyright (c) 2025 Turboderp (licenses/exllamav3-MIT.txt)
+    Location:  srt/expfmt/csrc/third_party/exllamav3/ (unchanged). The EXL3
+               format itself is read by srt/expfmt/exl3_codec.py,
+               srt/models/qwen4_exp_ple_exl3.py and the files around them,
+               and the library's own kernels are called where it is installed.
+
+    By way of version 1.7.5:
+               srt/models/deepseek_v41_index_kernels.py (the index search, after
+                 modules/attention_fn/dsa_triton.py _dsa_indexer_kernel and
+                 _dsa_indexer_fewq_kernel);
+               srt/expfmt/kernel_impl/exl3_recon.py (experts unpacked together,
+                 after modules/moe_batch_recon.py BatchReconLayer);
+               srt/expfmt/kernel_impl/exl3_cuda.py row_tiles (after MTILE_T1 and
+                 MTILE_T2 of modules/block_sparse_mlp.py);
+               srt/layers/quantization/exl3.py int8_product (after
+                 modules/quant/exl3.py reconstruct_igemm_quantized);
+               srt/layers/moe/formhp_csrc/{formhp_exl3_rows.{cu,cuh} (after
+                 quant/exl3_gemv_fp32.cu, for more rows),
+                 formhp_exl3_sm70.cu,
+                 formhp_exl3_sm70_kernels.cuh (its text, laid out for the
+                 Tesla V100),formhp_ds41_streams.cuh (the hyper-connections,
+                 after hc_mix.cu)}.
+
+  tqLLM (https://github.com/turbo-tan/tqllm)
+    License:   Apache-2.0, Copyright 2026 David Y. Tan (turbo-tan)
+    Location:  srt/expfmt/csrc/third_party/tqllm/ (LICENSE, NOTICE)
+    Note:      one prefetch was added. Its NOTICE file is part of the
+               distribution and has to stay next to the code. Its way of
+               sharing an expert among threads, along the input
+               (x3_matmul_kslice, x3_finalize_band), is used by
+               srt/expfmt/csrc/formhp_exl3_cpu_x3.cpp and run_along in
+               srt/layers/moe/csrc/formhp_nvfp4_avx2.cpp.
+
+  vs-rife (IFNet architectures for frame interpolation, version 5.7.0)
+    License:   MIT, Copyright (c) 2021 HolyWu
+    Location:  srt/video_enhance/_vendor/rife/ (LICENSE, README.md)
+    Note:      source files only, reformatted by the project's formatter.
+               Model weights are not included; they are fetched at run time
+               from the upstream release.
+
+  morphdom (version 2.7.8)
+    License:   MIT, Copyright Patrick Steele-Idem
+    Location:  srt/planner/assets/ (morphdom.LICENSE)
+
+  modern-normalize (version 3.0.1)
+    License:   MIT, Copyright Sindre Sorhus, Jonathan Neal, Nicolas Gallagher
+    Location:  srt/planner/assets/ (modern-normalize.LICENSE)
+
+  uPlot
+    License:   MIT, Copyright (c) 2022 Leon Sorokin
+    Location:  tools/rig_dashboard/rigdash/static/ (uplot.LICENSE)
+
+  Chat template of froggeric (version 21.3, https://huggingface.co/froggeric)
+    License:   Apache-2.0
+    Location:  docker/flliper-chat_template.jinja
+
+  nvidia-p40-dual-driver (https://github.com/sapeurpac/nvidia-p40-dual-driver)
+    License:   MIT, Copyright (c) 2026 sapeurpac
+    Location:  parts of tools/v100_driver/ (LICENSE.MIT): how a second NVIDIA
+               driver gets its names.
+
+  NVIDIA open-gpu-kernel-modules (version 595.58.03)
+    License:   MIT, Copyright (c) 1999-2026 NVIDIA CORPORATION & AFFILIATES
+    Location:  tools/rtx_driver/smallbar.patch changes its files and shows
+               lines of them. Modules built from them are under MIT and
+               GPL-2.0, as NVIDIA's own (COPYING there).
+
+  gdrcopy (https://github.com/NVIDIA/gdrcopy)
+    License:   MIT, Copyright (c) 2014-2021 NVIDIA CORPORATION
+    Location:  tools/v100_driver/barlink.patch (LICENSE.MIT): how a pinned
+               memory window is let go when its memory is freed first follows
+               gdrdrv.c. The patch also shows lines of NVIDIA's MIT-licensed
+               driver source.
+
+
+2. Components added by fLLiper: kernels and rules adapted from other engines
+
+  The header of each file names its source file, the version and what differs.
+
+  Basalt (https://github.com/jesdga95/basalt, version 0.10.0 and earlier)
+    License:   MIT, Copyright (c) 2026 Jesús Gulfo (licenses/basalt-MIT.txt)
+    Location:  jit_kernel/csrc/
+                 attention/{draft_window,qsa_prompt_rows,qsa_union}.cuh
+                 elementwise/{draft_screen_basalt,sdsa_topk}.cuh
+                 gemm/{q8g32_rows,ml5_w8a16_mmv,ml5_w8a16_f16gemm,
+                   ml5_experts_halves,bf16_rows,bf16_rows_picked,
+                   bf16_f16gemm}.cuh
+                 hc/{hc_prompt_basalt,hc_prompt_down,hc_read_queue}.cuh
+                 mamba/{gdn_prompt_basalt,gdp_prompt_basalt,
+                   gdn_state_fold}.cuh
+                 moe/{experts_prompt_w4a16,experts_window_w4a16}.cuh
+               kernels/ops/attention/dsa_index_score.py,
+               kernels/ops/kvcache/int8_rows.py,
+               kernels/ops/mamba/gdp_prompt.py
+               srt/{formhp_kvint8,formhp_kvstream,formhp_l2pf,
+                 formhp_mtp_basalt,formhp_pdconc,formhp_pdv100_kern,
+                 formhp_peer_graph,formhp_prompt_split}.py
+               srt/layers/hc_read_fused.py
+               srt/expfmt/csrc/third_party/basalt/ (unchanged; the rows of
+                 the GGUF i-quants on the processor)
+               srt/layers/moe/csrc/formhp_nvfp4_avx2.cpp
+               srt/layers/moe/{formhp_cpu_store,formhp_cpu_warm,
+                 formhp_mtp_q2_moe,formhp_promo}.py
+               srt/layers/moe/formhp_csrc/{formhp_ds41_attn.{cu,cuh},
+                 formhp_ds41_attn_sm70.{cu,cuh},
+                 formhp_ds41_round.cuh,
+                 formhp_ds41_search.{cu,cuh},
+                 formhp_gguf_{routed,routed_steps,wide}.cuh (after gu2.cuh,
+                 iq_kernels_down.cuh and iq_kernels_quant.cuh),
+                 formhp_ds41_small.{cu,cuh} (whose sources there,
+                 prefill_attn.cu, attn_mqa.cu, attn_index_window.cuh,
+                 attn_index_score.cuh, router.cu and engram.cu, are
+                 Copyright (c) 2023-2026 The ggml authors, MIT,
+                 licenses/ggml-MIT.txt),
+                 formhp_ds41_streams.cuh (after mhc.cu, itself after
+                 llama.cpp),
+                 formhp_exprec_math.cuh,
+                 formhp_kvstream_kernels.cuh,formhp_kvstream_many.cuh,
+                 formhp_pdv100_sm70.cu,formhp_pf_common.h,
+                 formhp_pffp4_kernels.cu,formhp_promo_pick.cpp,
+                 formhp_swap_engine.cpp,formhp_text_repeat.cpp,
+                 formhp_zc_math.cuh}
+               srt/layers/quantization/formhp_mtp_quant_methods.py
+               srt/models/{deepseek_v41_draft_experts.py (the ranking of
+                 the drafter's experts),deepseek_v41_engram_rows.cpp (the
+                 row cache),ml5_mxfp8.py,
+                 ml5_mxfp8_basalt_ref.py,qwen4_exp_ple_direct_reader.cpp}
+               srt/speculative/{formhp_adaptive_k,
+                 formhp_mtp_draft_vocab,formhp_text_repeat}.py
+               and tests of these below test/registered/unit/.
+    Note:      other files name Basalt as the source of an idea or a constant;
+               no code was taken there.
+
+  DeepSeek-V4.1-Flash-1214 (https://huggingface.co/deepseek-ai/
+    DeepSeek-V4.1-Flash-1214, folder inference/)
+    License:   MIT, Copyright (c) 2023 DeepSeek (licenses/deepseek-MIT.txt)
+    Location:  srt/models/deepseek_v41_vision.py (the image encoder, after
+               vision.py and model.py merge_image_embeddings),
+               srt/multimodal/deepseek_v41_image.py (the picture's size and
+               patches, after image_processor.py), and the rules for the
+               tokens of an image in srt/models/deepseek_v41.py (after
+               model.py and engram.py).
+
+  SGLang (https://github.com/sgl-project/sglang, commit 1340ab9 of
+    December 2026, later than the state this product started from)
+    License:   Apache-2.0, Copyright the SGLang Team
+    Location:  srt/multimodal/deepseek_v41_image.py (the patches as bytes),
+               srt/multimodal/processors/deepseek_v41.py (what the processor
+               of the model gives the runtime); see CHANGES_FROM_SGLANG.md.
+
+  NInfer (https://github.com/Neroued/ninfer)
+    License:   Apache-2.0, by Neroued and the ninfer contributors
+    Location:  by way of Basalt: jit_kernel/csrc/attention/qsa_union.cuh,
+               gemm/{q8g32_rows,ml5_w8a16_f16gemm,ml5_experts_halves,
+               bf16_f16gemm}.cuh, hc/hc_prompt_basalt.cuh,
+               mamba/gdn_prompt_basalt.cuh.
+
+  Infernix (https://github.com/Wallawalla47/Infernix)
+    License:   Apache-2.0, by Ian Ranson and the Infernix contributors
+    Location:  by way of Basalt: jit_kernel/csrc/attention/
+               {qsa_prompt_rows,qsa_union}.cuh, mamba/gdn_prompt_basalt.cuh,
+               srt/layers/moe/formhp_csrc/formhp_pffp4_kernels.cu.
+
+  1Cat-vLLM (https://github.com/1CatAI/1Cat-vLLM, version 1.5.x)
+    License:   Apache-2.0, Copyright contributors to the vLLM project. This is
+               the license of the versions 1.5.0 to 1.6.0. Later versions are
+               under another license; nothing of them was used here.
+    Location:  srt/layers/moe/formhp_csrc/{formhp_v100_moe_launch.cu,
+                 formhp_v100_grouped_kernels.cuh,formhp_v100_one_kernels.cuh,
+                 formhp_v100_exl3_kernels.cuh,formhp_v100_exl3_fat.cuh}
+               (formhp_v100_exl3_kernels.cuh, and what the last one takes from
+               it, from the branch sm70-exl3-moe of rivetphilbot/1Cat-vLLM,
+               commit b96d43e5c8 of 10 October 2026, whose LICENSE and file
+               header are Apache-2.0),
+               test/registered/unit/formhp/fixtures_v100qsa/
+                 wheel_qsa_pre_indexer_1cat.py.
+    Note:      on a Tesla V100 the extension libraries of its version 1.5.2 are
+               loaded at run time. They are not in this repository; the
+               container image has the whole package, see section 7.
+
+  v100-skinny (https://github.com/dnv2003/v100-skinny)
+    License:   MIT, Copyright (c) 2026 v100-skinny contributors
+               (licenses/v100-skinny-MIT.txt)
+    Location:  the weight layout of the V100 kernels listed under 1Cat-vLLM.
+
+  exl3_fat_gemm (Mia's AI Lab)
+    License:   MIT, Copyright (c) 2026 Mia's AI Lab
+               (licenses/exl3_fat_gemm-MIT.txt): commit 4b8d3c7 of 31 August
+               2026. The repository is under the AGPL-3.0 since 7 September
+               2026; nothing of these later versions was taken over.
+    Location:  the order of work in
+               srt/layers/moe/formhp_csrc/formhp_v100_exl3_fat.cuh.
+
+  vLLM pull request 56177
+    License:   Apache-2.0
+    Location:  srt/layers/moe/expert_pool_device.py, expert_offload.py.
+
+  FlashInfer pull request 4266
+    License:   Apache-2.0 (see the note in section 4)
+    Location:  kernels/ops/gemm/dense_bf16_gemm_sm100_splitk_epilogue.py.
+
+  ReplaySSM (https://github.com/Johnny-Liou/ReplaySSM, commit 3c85112)
+    License:   Apache-2.0
+    Location:  srt/layers/attention/fla/gdn_replayssm_spec_decode.py.
+
+  Mistral5-NemoChonk-Preview (Mistral's reference implementation, a vLLM fork,
+  commit 16916ca)
+    License:   Apache-2.0
+    Location:  srt/configs/mistral_large_5.py, srt/models/mistral_large_5.py,
+               srt/layers/attention/dsa/triton_sparse_mqa.py,
+               test/registered/unit/models/nc_ref.py.
+
+  KTransformers (https://github.com/kvcache-ai/ktransformers, pull request
+  2176)
+    License:   Apache-2.0
+    Location:  the NVFP4 layout for the CPU in
+               srt/layers/moe/formhp_cpu_nvfp4.py and
+               srt/layers/moe/csrc/formhp_nvfp4_avx2.cpp.
+
+
+3. Components carried over from SGLang
+
+  sgl-kernel/ (the kernel package, distributed as "sglang-kernel")
+    License:   Apache-2.0 (sgl-kernel/LICENSE)
+    Notices:   sgl-kernel/THIRDPARTYNOTICES.txt lists the components bundled
+               with or adapted by the kernel package (among them FlashInfer,
+               CUTLASS, TensorRT-LLM, DeepSeek components) with their licenses.
+               The entries from "Notice for ggml-org/llama.cpp" on were added by
+               fLLiper; the rest is unchanged.
+
+  Real-ESRGAN (https://github.com/xinntao/Real-ESRGAN)
+    License:   BSD-3-Clause, Copyright (c) 2021, Xintao Wang
+               (licenses/real-esrgan-BSD-3-Clause.txt)
+    Location:  multimodal_gen/runtime/postprocess/realesrgan_upscaler.py.
+
+  nvidia-ml-py (pynvml, version 12.570.86)
+    License:   BSD-3-Clause, Copyright (c) 2011-2023, NVIDIA Corporation
+               (text at the top of the file)
+    Location:  multimodal_gen/third_party/pynvml.py.
+
+
+4. Code adapted from other projects (identified from file headers)
+
+  Many Python, CUDA and C++ files were adapted from other open-source
+  projects by SGLang before this repository was created, and some by fLLiper.
+  Each such file keeps the copyright and license header or the "adapted from"
+  note it carries. The count is the number of files below python/flliper,
+  sgl-kernel and benchmark whose header or origin note names the project. A
+  file can name several, and some notes name a project only for an idea.
+
+  Origin                                              Files   License
+  --------------------------------------------------  -----   -----------------
+  vLLM (vllm-project/vllm)                              192   Apache-2.0
+  FastVideo (hao-ai-lab/FastVideo)                      117   Apache-2.0
+  NVIDIA (copyright lines in the files)                  40   Apache-2.0 or BSD-3-Clause, as each header says
+  FlashAttention, Mamba-2 kernels (Tri Dao and others)   35   BSD-3-Clause or Apache-2.0, as each header says; licenses/flash-attention-BSD-3-Clause.txt
+  llama.cpp / ggml                                       33   MIT; licenses/ggml-MIT.txt
+  FlashInfer (flashinfer-ai/flashinfer)                  27   Apache-2.0; see the note below
+  Marlin (IST-DASLab/marlin)                             27   Apache-2.0
+  DeepSeek (DeepGEMM, FlashMLA, EPLB, model code)        27   MIT; licenses/deepseek-MIT.txt
+  TensorRT-LLM, FasterTransformer (NVIDIA)               25   Apache-2.0
+  flash-linear-attention (fla-org)                       19   MIT; licenses/flash-linear-attention-MIT.txt
+  Hugging Face transformers                              10   Apache-2.0
+  Hugging Face diffusers                                  4   Apache-2.0
+  Qwen team, Alibaba (model code)                        10   Apache-2.0
+  EleutherAI GPT-NeoX (via transformers)                  2   Apache-2.0
+  openai/simple-evals                                     9   MIT; licenses/simple-evals-MIT.txt
+  Mamba (state-spaces/mamba)                              8   Apache-2.0
+  XunhaoLai/native-sparse-attention-triton                8   Apache-2.0 (the headers name no license)
+  ExLlama, ExLlamaV2 (turboderp)                          7   MIT; licenses/exllamav2-MIT.txt
+  LightLLM, LightX2V (ModelTC)                            6   Apache-2.0
+  Megatron-LM (NVIDIA)                                    5   BSD-3-Clause; licenses/megatron-lm-BSD-3-Clause.txt
+  causal-conv1d (Dao-AILab)                               4   BSD-3-Clause; licenses/causal-conv1d-BSD-3-Clause.txt
+  fast-hadamard-transform (sgl-project)                   4   Apache-2.0
+  LightSeek Foundation                                    4   MIT (text in the headers)
+  omniserve (mit-han-lab)                                 4   Apache-2.0
+  kernel-design-agents (mit-han-lab)                      4   Apache-2.0
+  CUTLASS (NVIDIA)                                        3   BSD-3-Clause; licenses/cutlass-BSD-3-Clause.txt
+  Advanced Micro Devices (ATOM)                           3   MIT; licenses/atom-MIT.txt
+  InfLLM-V2 (attention kernels, after FlashAttention)     3   BSD-3-Clause, as FlashAttention
+  xDiT, long-context-attention                            3   Apache-2.0
+  Moonshot AI (Kimi-VL configuration)                     2   MIT; licenses/moonshot-MIT.txt
+  Triton                                                  2   MIT; licenses/triton-MIT.txt
+  TileLang (tile-ai)                                      2   MIT; licenses/tilelang-MIT.txt
+  batch_invariant_ops (Thinking Machines Lab)             2   MIT; licenses/batch_invariant_ops-MIT.txt
+  LMDeploy (InternLM)                                     2   Apache-2.0
+  Intel, Codeplay (CPU attention)                         2   BSD-3-Clause (text in the headers)
+  NAVER CLOVA (via TensorRT-LLM)                          2   Apache-2.0
+  FastChat (lm-sys)                                       1   Apache-2.0
+  torchtune (Meta)                                        1   BSD-3-Clause; licenses/torchtune-BSD-3-Clause.txt
+  detectron2, mvit (Meta, via DeepSeek-OCR)               1   Apache-2.0
+  Sana (NVlabs)                                           1   Apache-2.0
+  Sparse-VideoGen (svg-project)                           1   Apache-2.0
+
+  FlashInfer's NOTICE file begins: "FlashInfer. Copyright 2025-2026 NVIDIA.
+  Copyright 2023-2026 FlashInfer community (https://flashinfer.ai/)". Its other
+  entries concern parts of FlashInfer that are not included here.
+
+  Files whose header names "SGLang Team" as copyright holder: about 560.
+  Files that carry an Apache-2.0 notice or SPDX identifier: about 1,930.
+
+
+5. Test fixtures
+
+  Some tests use configuration files, tokenizer files and file headers copied
+  from model checkpoints, without the weights. They are licensed by the owners
+  of the models, not under this project's license:
+
+  test/registered/unit/pdflip/fixtures/planer_1006/checkpoints/
+    - Qwen3.8-27B (INT8 build) and its DFlash2 draft: Apache License 2.0
+      (a LICENSE file in the first, and the license field of the README
+      front matter in the second).
+    - Qwen3.8-Flash-Next (the INT4, GGUF and MTP builds): Qwen Community
+      License 1.0 (the LICENSE file in the fixture directory of the INT4
+      build). This license is not the Apache License; its conditions apply to
+      those files.
+  test/registered/unit/formhp/fixtures/
+    - formhp_dealignai_* and basalt_nvfp4_*: headers, configuration and a table
+      of expert usage from two builds of Qwen3.8-Flash-Next: Qwen Community
+      License 1.0.
+  test/registered/unit/quantization/mxfp4_real_rows.npy
+    - 2,176 bytes of DeepSeek-V4-Flash: MIT.
+  If these fixtures are removed from the repository, this section no longer
+  applies.
+
+
+6. Components that are not included
+
+  Model weights are not included and are not distributed by this project.
+  Each model keeps the license its owner gave it; you obtain the weights under
+  those terms. Nor does this repository include its Python and system
+  dependencies: whoever installs it gets them from their own sources, under
+  their own licenses. The container image does include them, see section 7.
+
+  Texts that were only counted. srt/speculative/draft_vocab/ holds, for two
+  tokenizers, the numbers of the tokens a drafter picks from, chosen by how
+  often each occurs in public texts and in this repository's own sources. No
+  text is included and no count of a single token. The .json beside each list
+  names the files with their revisions and checksums:
+    - German Wikipedia, by its authors: CC BY-SA 3.0 and GFDL
+      https://huggingface.co/datasets/wikimedia/wikipedia
+    - alpaca-gpt4-deutsch: Apache License 2.0
+      https://huggingface.co/datasets/FreedomIntelligence/alpaca-gpt4-deutsch
+    - OpenAssistant oasst2: Apache License 2.0
+      https://huggingface.co/datasets/OpenAssistant/oasst2
+    - glaive-function-calling-v2: Apache License 2.0
+      https://huggingface.co/datasets/glaiveai/glaive-function-calling-v2
+    - Magicoder-OSS-Instruct-75K: MIT
+      https://huggingface.co/datasets/ise-uiuc/Magicoder-OSS-Instruct-75K
+    - CodeFeedback-Filtered-Instruction: Apache License 2.0
+      https://huggingface.co/datasets/m-a-p/CodeFeedback-Filtered-Instruction
+
+
+7. In the container image only
+
+  The image (docker/Dockerfile) holds this repository in /opt/flliper/src, with
+  this file, LICENSE and licenses/, and beside it whole packages of others, as
+  their owners publish them where an entry does not say otherwise. Each of them
+  keeps its own license. licenses/image-packages.txt names every Python and
+  every Ubuntu package with its version, its license and the place of the
+  license text in the image. docker/list_packages.py wrote it from an image.
+
+  Below, <rtx> is /opt/venv/lib/python3.12/site-packages and <v100> is
+  /opt/flliper/v100/lib/python3.12/site-packages.
+
+  1Cat-vLLM (https://github.com/1CatAI/1Cat-vLLM, version 1.5.2+cu128)
+    License:   Apache-2.0, Copyright contributors to the vLLM project
+               (<v100>/1cat_vllm-1.5.2+cu128.dist-info/licenses/LICENSE)
+    Location:  <v100>/{vllm,flash_qla,flash_attn_v100}, the whole package. For
+               its version see the entry in section 2.
+    It contains, among others:
+      llama.cpp / ggml (https://github.com/ggml-org/llama.cpp, commit
+        002a12ad25), in vllm/_C_gguf.abi3.so
+        License: MIT, Copyright (c) 2023-2026 The ggml authors
+                 (<v100>/vllm/third_party/gguf_native/LICENSE.llama.cpp)
+      vllm-gguf-plugin (https://github.com/vllm-project/vllm-gguf-plugin, pull
+        request 141, commit aa09d6522f), in vllm/_C_gguf.abi3.so
+        License: Apache-2.0
+                 (<v100>/vllm/third_party/gguf_native/LICENSE.vllm-gguf-plugin)
+      flash_qla
+        License: MIT, Copyright (c) 2026 Qwen, Alibaba
+                 (<v100>/flash_qla/LICENSE)
+      flash_attn_v100
+        License: Apache-2.0, Copyright contributors to the vLLM project (in
+                 the header of each Python file; it has no text of its own)
+      FlashAttention, in vllm/vllm_flash_attn/
+        License: BSD-3-Clause (licenses/flash-attention-BSD-3-Clause.txt)
+    What 1Cat-vLLM changed in the first two is in PROVENANCE.txt beside their
+    license texts.
+
+  FlashInfer (https://github.com/flashinfer-ai/flashinfer, commit 2f3bc5acff)
+    License:   Apache-2.0 (<rtx>/flashinfer_python-0.7.0.dist-info/licenses/;
+               the texts of CUTLASS, FlashAttention 3, fmt and spdlog, parts of
+               which it contains, are beside it)
+    Location:  <rtx>/flashinfer and <v100>/flashinfer.
+    Note:      not the package that its owners publish as 0.7.0: it was built
+               from their source at a later commit, which still carries that
+               number. The source itself was not changed. In flashinfer/data/
+               it brings the headers of CUTLASS, spdlog and CCCL (libcu++, CUB
+               and Thrust: Apache-2.0, in part with the LLVM exceptions, and
+               BSD-3-Clause, as the header of each file says).
+
+  sglang-kernel is no package of others: it is sgl-kernel/ of this repository,
+  compiled. For what it contains see section 3.
+
+  NVIDIA CUDA Toolkit, compilers and headers (versions 13.0 and 12.8)
+    License:   NVIDIA's End User License Agreement, not a free license
+               (/usr/share/doc/cuda-nvcc-13-0/copyright and
+               /usr/share/doc/cuda-nvcc-12-8/copyright; the other cuda-*
+               packages have it, too)
+    Location:  the cuda-* and libnv* packages of the list, from NVIDIA's
+               archive for Ubuntu; most of it is in /usr/local/cuda-13.0 and
+               /usr/local/cuda-12.8. The packages torch 2.11.0 (torch/bin/) and
+               triton (triton/backends/nvidia/bin/) bring a ptxas of their own,
+               the latter cuobjdump and nvdisasm, too.
+
+  NVIDIA's libraries as Python packages (nvidia-*, cuda-bindings, cuda-python)
+    License:   NVIDIA's own agreements, a text beside each package; not free
+               licenses, except nvidia-nccl-* and nvidia-ml-py: their texts
+               are the BSD-3-Clause (of the latter at the top of pynvml.py)
+    Location:  <rtx> and <v100>.
+
+  ExLlamaV3 (https://github.com/turboderp-org/exllamav3, version 1.7.5)
+    License:   MIT, Copyright (c) 2025 Turboderp (LICENSE beside it)
+    Location:  /opt/flliper/exl3-ext/, its compiled library alone.
+
+  FFmpeg (https://ffmpeg.org, version n8.1.3-1018-g945159fc5b, built by
+    https://github.com/FFmpeg-Builds/FFmpeg-Builds without the parts under the
+    GPL)
+    License:   LGPL-3.0 (/opt/flliper/ffmpeg/LICENSE.txt; the GPL-3.0 that it
+               refers to is /usr/share/common-licenses/GPL-3)
+    Location:  /opt/flliper/ffmpeg/lib/, shared libraries, unchanged. Their
+               source lies beside them where the release's files are.
+
+  uv (https://github.com/astral-sh/uv, version 0.12.6)
+    License:   MIT, Copyright (c) 2025 Astral Software Inc., or Apache-2.0
+               (licenses/uv-MIT.txt)
+    Location:  /usr/local/bin/uv.
+
+  Packages whose license text is not in the package
+    loguru 0.7.3          MIT (licenses/loguru-MIT.txt)
+    z3-solver 4.15.4.0    MIT (licenses/z3-MIT.txt)
+    kernels, kernels-data, sentencepiece, tokenizers
+                          Apache-2.0 (LICENSE in this directory). kernels-data
+                          names none; it is a part of
+                          https://github.com/huggingface/kernels.
+    cuda-toolkit          an empty package of NVIDIA that names others.
+
+  Parts under the LGPL, the MPL and the GPL with an exception, all unchanged.
+  The license text is in the package named, else in /usr/share/common-licenses:
+    LGPL-3.0   easydict; autocommand in setuptools (setuptools/_vendor/)
+    LGPL-2.1   pycountry; libsndfile in soundfile (_soundfile_data/); FFmpeg in
+               opencv-python-headless (cv2/LICENSE-3RD-PARTY.txt); libquadmath
+               in numpy, scipy and opencv-python-headless (or later versions)
+    MPL-2.0    certifi; parts of tqdm and orjson; libzmq in pyzmq; Eigen in
+               ml_dtypes; validate-pyproject in setuptools (setuptools/config/
+               _validate_pyproject/); grpcio's list of root certificates
+    GPL-3.0 with the GCC Runtime Library Exception
+               libgfortran in numpy, scipy and opencv-python-headless; libgomp
+               in torch
+  The texts of grpcio-health-checking, grpcio-reflection, pillow, torch and
+  NVIDIA's libraries name one of these licenses, too, and
+  opencv-python-headless names the MPL, but for things that are not in these
+  packages.
+
+  Ubuntu 24.04 (the base image, and the packages added to it)
+    License:   each package its own, /usr/share/doc/<package>/copyright; many
+               are under the GPL or the LGPL. Ubuntu's sources in the versions
+               of the list: apt-get source <package>=<version>.
+
+  Compiled kernels
+
+  The container image brings compiled kernels, so that a first start need not
+  compile them: those of the sources named above, those of the FlashInfer
+  package (Apache-2.0) and, in /root/.cache/torch/kernels, some that PyTorch
+  wrote and compiled itself.
+
+  PyTorch (https://github.com/pytorch/pytorch, version 2.11.0)
+    License:   BSD-3-Clause, Copyright (c) 2016- Facebook, Inc and the others
+               named in licenses/pytorch-BSD-3-Clause.txt

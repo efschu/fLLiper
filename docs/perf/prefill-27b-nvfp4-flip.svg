@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="700" viewBox="0 0 1180 700" font-family="DejaVu Sans Mono" style="font-family: 'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">
+<title>Qwen3.8-27B NVFP4 · Flip · prefill throughput over context depth</title>
+<rect width="1180" height="700" fill="#1b1d21"/>
+<text x="16" y="30" font-size="15" fill="#ffffff" font-weight="bold">Qwen3.8-27B NVFP4 · Flip · prefill throughput over context depth</text>
+<text x="16" y="49" font-size="11" fill="rgb(128,134,143)">NVFP4 · DFlash2 NVFP4 · KV fp8_e4m3 · P: PP3 · D: TP3 uneven DCP · 5090 + 2x3080</text>
+<text x="16" y="68" font-size="11" fill="rgb(128,134,143)">Prefill (tok/s, GPU compute only) over context depth (tokens)</text>
+<line x1="78" y1="570.0" x2="910" y2="570.0" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="574.0" font-size="11" fill="rgb(128,134,143)" text-anchor="end">0</text>
+<line x1="78" y1="510.8" x2="910" y2="510.8" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="514.8" font-size="11" fill="rgb(128,134,143)" text-anchor="end">1,000</text>
+<line x1="78" y1="451.5" x2="910" y2="451.5" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="455.5" font-size="11" fill="rgb(128,134,143)" text-anchor="end">2,000</text>
+<line x1="78" y1="392.2" x2="910" y2="392.2" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="396.2" font-size="11" fill="rgb(128,134,143)" text-anchor="end">3,000</text>
+<line x1="78" y1="333.0" x2="910" y2="333.0" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="337.0" font-size="11" fill="rgb(128,134,143)" text-anchor="end">4,000</text>
+<line x1="78" y1="273.8" x2="910" y2="273.8" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="277.8" font-size="11" fill="rgb(128,134,143)" text-anchor="end">5,000</text>
+<line x1="78" y1="214.5" x2="910" y2="214.5" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="218.5" font-size="11" fill="rgb(128,134,143)" text-anchor="end">6,000</text>
+<line x1="78" y1="155.2" x2="910" y2="155.2" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="159.2" font-size="11" fill="rgb(128,134,143)" text-anchor="end">7,000</text>
+<line x1="78" y1="96.0" x2="910" y2="96.0" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="100.0" font-size="11" fill="rgb(128,134,143)" text-anchor="end">8,000</text>
+<line x1="78.0" y1="96" x2="78.0" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="78.0" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">0</text>
+<line x1="179.0" y1="96" x2="179.0" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="179.0" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">32k</text>
+<line x1="279.9" y1="96" x2="279.9" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="279.9" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">64k</text>
+<line x1="380.9" y1="96" x2="380.9" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="380.9" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">96k</text>
+<line x1="481.9" y1="96" x2="481.9" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="481.9" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">128k</text>
+<line x1="582.9" y1="96" x2="582.9" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="582.9" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">160k</text>
+<line x1="683.8" y1="96" x2="683.8" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="683.8" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">192k</text>
+<line x1="784.8" y1="96" x2="784.8" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="784.8" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">224k</text>
+<line x1="885.8" y1="96" x2="885.8" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="885.8" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">256k</text>
+<text x="494.0" y="608" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">context depth at the chunk midpoint (tokens, linear axis)</text>
+<polyline fill="none" stroke="#ffffff" stroke-width="2.2" points="84.3,98.9 109.6,152.4 179.0,244.0 279.9,328.2 380.9,383.6 481.9,420.2 582.9,445.8 683.8,461.5 784.8,481.6"/>
+<circle cx="84.3" cy="98.9" r="3.4" fill="#ffffff"/>
+<circle cx="109.6" cy="152.4" r="3.4" fill="#ffffff"/>
+<circle cx="179.0" cy="244.0" r="3.4" fill="#ffffff"/>
+<circle cx="279.9" cy="328.2" r="3.4" fill="#ffffff"/>
+<circle cx="380.9" cy="383.6" r="3.4" fill="#ffffff"/>
+<circle cx="481.9" cy="420.2" r="3.4" fill="#ffffff"/>
+<circle cx="582.9" cy="445.8" r="3.4" fill="#ffffff"/>
+<circle cx="683.8" cy="461.5" r="3.4" fill="#ffffff"/>
+<circle cx="784.8" cy="481.6" r="3.8" fill="#1b1d21" stroke="#ffffff" stroke-width="1.6"/>
+<polyline fill="none" stroke="#6cc1e8" stroke-width="2.2" points="84.3,518.8 109.6,486.7 179.0,490.0 481.9,523.2 784.8,531.9"/>
+<circle cx="84.3" cy="518.8" r="3.8" fill="#1b1d21" stroke="#6cc1e8" stroke-width="1.6"/>
+<circle cx="109.6" cy="486.7" r="3.8" fill="#1b1d21" stroke="#6cc1e8" stroke-width="1.6"/>
+<circle cx="179.0" cy="490.0" r="3.8" fill="#1b1d21" stroke="#6cc1e8" stroke-width="1.6"/>
+<circle cx="481.9" cy="523.2" r="3.8" fill="#1b1d21" stroke="#6cc1e8" stroke-width="1.6"/>
+<circle cx="784.8" cy="531.9" r="3.8" fill="#1b1d21" stroke="#6cc1e8" stroke-width="1.6"/>
+<text x="934" y="102" font-size="12" fill="#f0f1f2" font-weight="bold">Flip</text>
+<line x1="934" y1="120" x2="960" y2="120" stroke="#ffffff" stroke-width="2.2"/>
+<text x="968" y="124" font-size="11" fill="#f0f1f2">P prefill (PP3)</text>
+<text x="968" y="137" font-size="10" fill="rgb(128,134,143)">D asleep</text>
+<line x1="934" y1="157" x2="960" y2="157" stroke="#6cc1e8" stroke-width="2.2"/>
+<text x="968" y="161" font-size="11" fill="#f0f1f2">D prefill (TP3)</text>
+<text x="968" y="174" font-size="10" fill="rgb(128,134,143)">D-direct forward</text>
+<circle cx="940" cy="198" r="3.8" fill="#1b1d21" stroke="rgb(128,134,143)" stroke-width="1.6"/>
+<text x="952" y="202" font-size="10" fill="rgb(128,134,143)">hollow = fewer than 10 samples</text>
+<text x="16" y="638" font-size="10" fill="rgb(128,134,143)">Source: perf_data.json (flip runs of 26 Sep, median per depth row; n per cell in perf_data.json).</text>
+<text x="16" y="651" font-size="10" fill="rgb(128,134,143)">P = max over the PP stages' gpu-ms per chunk; D = max over the TP ranks' gpu-ms per D-direct forward. The INT8 runs of 6 Oct mix chunk sizes 512/1024/2048 and are not used.</text>
+</svg>

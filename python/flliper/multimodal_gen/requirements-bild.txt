@@ -1,0 +1,10 @@
+# The packages the picture part (multimodal_gen) needs beside the server's own. They lie in a folder of their own, at the end of the server's search path (FLLIPER_IMAGE_EXTRA_SITE):
+#   uv pip install --no-deps --target /opt/flliper/pictures -r requirements-bild.txt
+# --no-deps is required: none of these may replace the server's torch, numpy, transformers, triton or safetensors. OpenCV is one of the server's packages.
+addict==2.4.0
+cache-dit==1.3.0
+comfy-kitchen==0.2.42
+diffusers==0.37.0
+imageio==2.37.4
+importlib-metadata==8.7.1
+zipp==4.1.0

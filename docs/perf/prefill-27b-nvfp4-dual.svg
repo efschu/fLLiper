@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="700" viewBox="0 0 1180 700" font-family="DejaVu Sans Mono" style="font-family: 'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">
+<title>Qwen3.8-27B NVFP4 · Dual · prefill throughput over context depth</title>
+<rect width="1180" height="700" fill="#1b1d21"/>
+<text x="16" y="30" font-size="15" fill="#ffffff" font-weight="bold">Qwen3.8-27B NVFP4 · Dual · prefill throughput over context depth</text>
+<text x="16" y="49" font-size="11" fill="rgb(128,134,143)">NVFP4 · DFlash2 NVFP4 · KV fp8_e4m3 · P: PP3 · D: TP3 uneven DCP · 5090 + 2x3080</text>
+<text x="16" y="68" font-size="11" fill="rgb(128,134,143)">Prefill (tok/s, GPU compute only) over context depth (tokens)</text>
+<line x1="78" y1="570.0" x2="910" y2="570.0" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="574.0" font-size="11" fill="rgb(128,134,143)" text-anchor="end">0</text>
+<line x1="78" y1="475.2" x2="910" y2="475.2" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="479.2" font-size="11" fill="rgb(128,134,143)" text-anchor="end">1,000</text>
+<line x1="78" y1="380.4" x2="910" y2="380.4" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="384.4" font-size="11" fill="rgb(128,134,143)" text-anchor="end">2,000</text>
+<line x1="78" y1="285.6" x2="910" y2="285.6" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="289.6" font-size="11" fill="rgb(128,134,143)" text-anchor="end">3,000</text>
+<line x1="78" y1="190.8" x2="910" y2="190.8" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="194.8" font-size="11" fill="rgb(128,134,143)" text-anchor="end">4,000</text>
+<line x1="78" y1="96.0" x2="910" y2="96.0" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="100.0" font-size="11" fill="rgb(128,134,143)" text-anchor="end">5,000</text>
+<line x1="78.0" y1="96" x2="78.0" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="78.0" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">0</text>
+<line x1="168.3" y1="96" x2="168.3" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="168.3" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">32k</text>
+<line x1="258.6" y1="96" x2="258.6" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="258.6" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">64k</text>
+<line x1="348.8" y1="96" x2="348.8" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="348.8" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">96k</text>
+<line x1="439.1" y1="96" x2="439.1" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="439.1" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">128k</text>
+<line x1="529.4" y1="96" x2="529.4" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="529.4" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">160k</text>
+<line x1="619.7" y1="96" x2="619.7" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="619.7" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">192k</text>
+<line x1="710.0" y1="96" x2="710.0" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="710.0" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">224k</text>
+<line x1="800.2" y1="96" x2="800.2" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="800.2" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">256k</text>
+<line x1="890.5" y1="96" x2="890.5" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="890.5" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">288k</text>
+<text x="494.0" y="608" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">context depth at the chunk midpoint (tokens, linear axis)</text>
+<polyline fill="none" stroke="#ffffff" stroke-width="2.2" points="85.1,271.9 106.5,257.8 166.9,251.4 254.4,282.6 339.4,340.7 432.1,373.3 516.6,388.3 617.7,406.0 712.3,406.4 826.1,417.2"/>
+<circle cx="85.1" cy="271.9" r="3.4" fill="#ffffff"/>
+<circle cx="106.5" cy="257.8" r="3.4" fill="#ffffff"/>
+<circle cx="166.9" cy="251.4" r="3.4" fill="#ffffff"/>
+<circle cx="254.4" cy="282.6" r="3.4" fill="#ffffff"/>
+<circle cx="339.4" cy="340.7" r="3.4" fill="#ffffff"/>
+<circle cx="432.1" cy="373.3" r="3.4" fill="#ffffff"/>
+<circle cx="516.6" cy="388.3" r="3.4" fill="#ffffff"/>
+<circle cx="617.7" cy="406.0" r="3.4" fill="#ffffff"/>
+<circle cx="712.3" cy="406.4" r="3.4" fill="#ffffff"/>
+<circle cx="826.1" cy="417.2" r="3.4" fill="#ffffff"/>
+<polyline fill="none" stroke="#6cc1e8" stroke-width="2.2" points="96.3,375.8 164.0,312.9 244.4,297.6 350.2,356.6 528.4,427.2"/>
+<circle cx="96.3" cy="375.8" r="3.8" fill="#1b1d21" stroke="#6cc1e8" stroke-width="1.6"/>
+<circle cx="164.0" cy="312.9" r="3.8" fill="#1b1d21" stroke="#6cc1e8" stroke-width="1.6"/>
+<circle cx="244.4" cy="297.6" r="3.8" fill="#1b1d21" stroke="#6cc1e8" stroke-width="1.6"/>
+<circle cx="350.2" cy="356.6" r="3.4" fill="#6cc1e8"/>
+<circle cx="528.4" cy="427.2" r="3.8" fill="#1b1d21" stroke="#6cc1e8" stroke-width="1.6"/>
+<polyline fill="none" stroke="#4f9de0" stroke-width="2.2" points="123.1,285.7 280.4,352.5 317.3,282.1 439.8,246.4"/>
+<circle cx="123.1" cy="285.7" r="3.8" fill="#1b1d21" stroke="#4f9de0" stroke-width="1.6"/>
+<circle cx="280.4" cy="352.5" r="3.8" fill="#1b1d21" stroke="#4f9de0" stroke-width="1.6"/>
+<circle cx="317.3" cy="282.1" r="3.4" fill="#4f9de0"/>
+<circle cx="439.8" cy="246.4" r="3.8" fill="#1b1d21" stroke="#4f9de0" stroke-width="1.6"/>
+<polyline fill="none" stroke="#a98be0" stroke-width="2.2" points="283.5,288.3 333.8,329.6"/>
+<circle cx="283.5" cy="288.3" r="3.8" fill="#1b1d21" stroke="#a98be0" stroke-width="1.6"/>
+<circle cx="333.8" cy="329.6" r="3.8" fill="#1b1d21" stroke="#a98be0" stroke-width="1.6"/>
+<polyline fill="none" stroke="#e08bc8" stroke-width="2.2" points="158.3,291.6 293.8,287.6 428.3,387.4"/>
+<circle cx="158.3" cy="291.6" r="3.8" fill="#1b1d21" stroke="#e08bc8" stroke-width="1.6"/>
+<circle cx="293.8" cy="287.6" r="3.8" fill="#1b1d21" stroke="#e08bc8" stroke-width="1.6"/>
+<circle cx="428.3" cy="387.4" r="3.8" fill="#1b1d21" stroke="#e08bc8" stroke-width="1.6"/>
+<polyline fill="none" stroke="#f0b36c" stroke-width="2.2" points="140.1,277.2 340.8,332.3 430.9,276.5"/>
+<circle cx="140.1" cy="277.2" r="3.8" fill="#1b1d21" stroke="#f0b36c" stroke-width="1.6"/>
+<circle cx="340.8" cy="332.3" r="3.8" fill="#1b1d21" stroke="#f0b36c" stroke-width="1.6"/>
+<circle cx="430.9" cy="276.5" r="3.8" fill="#1b1d21" stroke="#f0b36c" stroke-width="1.6"/>
+<polyline fill="none" stroke="#f08a6c" stroke-width="2.2" points="85.1,171.7 102.0,259.8 170.4,315.7 240.2,374.9 353.1,420.0 415.6,301.2 522.2,366.9 628.0,411.9 712.7,427.2 899.0,374.7"/>
+<circle cx="85.1" cy="171.7" r="3.8" fill="#1b1d21" stroke="#f08a6c" stroke-width="1.6"/>
+<circle cx="102.0" cy="259.8" r="3.8" fill="#1b1d21" stroke="#f08a6c" stroke-width="1.6"/>
+<circle cx="170.4" cy="315.7" r="3.8" fill="#1b1d21" stroke="#f08a6c" stroke-width="1.6"/>
+<circle cx="240.2" cy="374.9" r="3.4" fill="#f08a6c"/>
+<circle cx="353.1" cy="420.0" r="3.4" fill="#f08a6c"/>
+<circle cx="415.6" cy="301.2" r="3.4" fill="#f08a6c"/>
+<circle cx="522.2" cy="366.9" r="3.8" fill="#1b1d21" stroke="#f08a6c" stroke-width="1.6"/>
+<circle cx="628.0" cy="411.9" r="3.8" fill="#1b1d21" stroke="#f08a6c" stroke-width="1.6"/>
+<circle cx="712.7" cy="427.2" r="3.8" fill="#1b1d21" stroke="#f08a6c" stroke-width="1.6"/>
+<circle cx="899.0" cy="374.7" r="3.8" fill="#1b1d21" stroke="#f08a6c" stroke-width="1.6"/>
+<text x="934" y="102" font-size="12" fill="#f0f1f2" font-weight="bold">Dual, decode seats on D</text>
+<line x1="934" y1="120" x2="960" y2="120" stroke="#ffffff" stroke-width="2.2"/>
+<text x="968" y="124" font-size="11" fill="#f0f1f2">prefill, D not decoding</text>
+<text x="968" y="137" font-size="10" fill="rgb(128,134,143)">n &gt;= 15 per point</text>
+<line x1="934" y1="157" x2="960" y2="157" stroke="#6cc1e8" stroke-width="2.2"/>
+<text x="968" y="161" font-size="11" fill="#f0f1f2">prefill, D decoding bs1</text>
+<line x1="934" y1="181" x2="960" y2="181" stroke="#4f9de0" stroke-width="2.2"/>
+<text x="968" y="185" font-size="11" fill="#f0f1f2">prefill, D decoding bs2</text>
+<line x1="934" y1="205" x2="960" y2="205" stroke="#a98be0" stroke-width="2.2"/>
+<text x="968" y="209" font-size="11" fill="#f0f1f2">prefill, D decoding bs3</text>
+<line x1="934" y1="229" x2="960" y2="229" stroke="#e08bc8" stroke-width="2.2"/>
+<text x="968" y="233" font-size="11" fill="#f0f1f2">prefill, D decoding bs4</text>
+<line x1="934" y1="253" x2="960" y2="253" stroke="#f0b36c" stroke-width="2.2"/>
+<text x="968" y="257" font-size="11" fill="#f0f1f2">prefill, D decoding bs5</text>
+<line x1="934" y1="277" x2="960" y2="277" stroke="#f08a6c" stroke-width="2.2"/>
+<text x="968" y="281" font-size="11" fill="#f0f1f2">prefill, D decoding bs6</text>
+<circle cx="940" cy="305" r="3.8" fill="#1b1d21" stroke="rgb(128,134,143)" stroke-width="1.6"/>
+<text x="952" y="309" font-size="10" fill="rgb(128,134,143)">hollow = fewer than 10 samples</text>
+<text x="16" y="638" font-size="10" fill="rgb(128,134,143)">Dual: 6 runs of 5 Oct, only 1024-token P chunks, median per depth row.</text>
+<text x="16" y="651" font-size="10" fill="rgb(128,134,143)">bs = TP0 'Decode batch #running-req' at the chunk; decoding = TP0 decode GPU time &gt;= 30 % of the chunk's log second; not decoding = &lt; 2 %.</text>
+<text x="16" y="664" font-size="10" fill="rgb(128,134,143)">The bs curves are SPARSE: 3-23 chunks per point (points with &lt; 3 chunks omitted, hollow marker = fewer than 10), from few requests,</text>
+<text x="16" y="677" font-size="10" fill="rgb(128,134,143)">so single points swing a lot and the order of the bs curves is not significant. Not decoding: at a fixed depth the chunks alone spread ~2x (p10..p90).</text>
+</svg>

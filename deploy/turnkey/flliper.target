@@ -1,0 +1,32 @@
+# PATHS HERE ARE RENDERED, NOT LITERAL. @@REPO@@, @@VENV@@,
+# @@LOG_DIR@@ and @@CONFIG@@ are substituted from [stack] by
+# scripts/turnkey_539_render_units.py when the installer writes this
+# unit. They were literal /srv/flliper/htsglang-gpu paths until
+# 2026-08-12, when every unit died with 'No module named
+# flliper.srt.turnkey' because that checkout was not the one
+# [stack].repo named. Change stack.toml, or this template -- never
+# the rendered copy under /etc, which the next install overwrites.
+
+# The one thing an operator enables. `systemctl enable --now flliper.target`
+# brings the whole stack up, and a host reboot repeats that with no human in
+# the loop -- which is the entire point of #539.
+#
+# Topology: a target plus template units, deliberately NOT a supervisor
+# process. A supervisor would need its own unit anyway (so it cannot replace
+# systemd), it would duplicate restart policy, backoff, cgroup accounting and
+# journal integration that systemd already does correctly, and its own death
+# would be unsupervised. What a supervisor CAN do that systemd cannot is
+# notice a wedge -- a process that is alive and answering while generating
+# nothing -- and that single job is what flliper-watchdog@ exists for.
+
+[Unit]
+Description=flliper full stack (#539 turnkey autoboot)
+Documentation=file:@@REPO@@/docs/dev/631/HANDOFF_539_TURNKEY.md
+Wants=flliper-preflight.service
+Wants=flliper-planner.service
+Wants=flliper-serving@ship.service
+Wants=flliper-watchdog@ship.service
+After=flliper-preflight.service
+
+[Install]
+WantedBy=multi-user.target

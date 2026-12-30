@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="700" viewBox="0 0 1180 700" font-family="DejaVu Sans Mono" style="font-family: 'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace">
+<title>Qwen3.8-Flash-Next INT4 · Flip · prefill throughput over context depth</title>
+<rect width="1180" height="700" fill="#1b1d21"/>
+<text x="16" y="30" font-size="15" fill="#ffffff" font-weight="bold">Qwen3.8-Flash-Next INT4 · Flip · prefill throughput over context depth</text>
+<text x="16" y="49" font-size="11" fill="rgb(128,134,143)">INT4 mixed · MTP INT4 · KV fp8_e4m3 · P: PP3 · D: TP3 host/worker, experts from host store · 5090 + 2x3080</text>
+<text x="16" y="68" font-size="11" fill="rgb(128,134,143)">Prefill (tok/s, GPU compute only) over context depth (tokens)</text>
+<line x1="78" y1="570.0" x2="910" y2="570.0" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="574.0" font-size="11" fill="rgb(128,134,143)" text-anchor="end">0</text>
+<line x1="78" y1="491.0" x2="910" y2="491.0" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="495.0" font-size="11" fill="rgb(128,134,143)" text-anchor="end">1,000</text>
+<line x1="78" y1="412.0" x2="910" y2="412.0" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="416.0" font-size="11" fill="rgb(128,134,143)" text-anchor="end">2,000</text>
+<line x1="78" y1="333.0" x2="910" y2="333.0" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="337.0" font-size="11" fill="rgb(128,134,143)" text-anchor="end">3,000</text>
+<line x1="78" y1="254.0" x2="910" y2="254.0" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="258.0" font-size="11" fill="rgb(128,134,143)" text-anchor="end">4,000</text>
+<line x1="78" y1="175.0" x2="910" y2="175.0" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="179.0" font-size="11" fill="rgb(128,134,143)" text-anchor="end">5,000</text>
+<line x1="78" y1="96.0" x2="910" y2="96.0" stroke="#2c2f35" stroke-width="1"/>
+<text x="70" y="100.0" font-size="11" fill="rgb(128,134,143)" text-anchor="end">6,000</text>
+<line x1="78.0" y1="96" x2="78.0" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="78.0" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">0</text>
+<line x1="179.0" y1="96" x2="179.0" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="179.0" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">32k</text>
+<line x1="279.9" y1="96" x2="279.9" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="279.9" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">64k</text>
+<line x1="380.9" y1="96" x2="380.9" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="380.9" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">96k</text>
+<line x1="481.9" y1="96" x2="481.9" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="481.9" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">128k</text>
+<line x1="582.9" y1="96" x2="582.9" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="582.9" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">160k</text>
+<line x1="683.8" y1="96" x2="683.8" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="683.8" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">192k</text>
+<line x1="784.8" y1="96" x2="784.8" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="784.8" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">224k</text>
+<line x1="885.8" y1="96" x2="885.8" y2="570" stroke="#2c2f35" stroke-width="1"/>
+<text x="885.8" y="588" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">256k</text>
+<text x="494.0" y="608" font-size="11" fill="rgb(128,134,143)" text-anchor="middle">context depth at the chunk midpoint (tokens, linear axis)</text>
+<polyline fill="none" stroke="#ffffff" stroke-width="2.2" points="100.9,111.9 153.7,119.1 264.1,139.2 365.7,145.3 466.7,151.1 577.7,159.1 673.7,169.6 769.6,180.3"/>
+<circle cx="100.9" cy="111.9" r="3.4" fill="#ffffff"/>
+<circle cx="153.7" cy="119.1" r="3.4" fill="#ffffff"/>
+<circle cx="264.1" cy="139.2" r="3.4" fill="#ffffff"/>
+<circle cx="365.7" cy="145.3" r="3.4" fill="#ffffff"/>
+<circle cx="466.7" cy="151.1" r="3.4" fill="#ffffff"/>
+<circle cx="577.7" cy="159.1" r="3.4" fill="#ffffff"/>
+<circle cx="673.7" cy="169.6" r="3.4" fill="#ffffff"/>
+<circle cx="769.6" cy="180.3" r="3.4" fill="#ffffff"/>
+<polyline fill="none" stroke="#6cc1e8" stroke-width="2.2" points="81.7,515.7 120.5,534.4 174.7,538.6 259.4,545.7 372.8,548.0 466.7,544.1 575.3,544.3 684.7,541.5"/>
+<circle cx="81.7" cy="515.7" r="3.4" fill="#6cc1e8"/>
+<circle cx="120.5" cy="534.4" r="3.4" fill="#6cc1e8"/>
+<circle cx="174.7" cy="538.6" r="3.4" fill="#6cc1e8"/>
+<circle cx="259.4" cy="545.7" r="3.4" fill="#6cc1e8"/>
+<circle cx="372.8" cy="548.0" r="3.4" fill="#6cc1e8"/>
+<circle cx="466.7" cy="544.1" r="3.4" fill="#6cc1e8"/>
+<circle cx="575.3" cy="544.3" r="3.4" fill="#6cc1e8"/>
+<circle cx="684.7" cy="541.5" r="3.4" fill="#6cc1e8"/>
+<text x="934" y="102" font-size="12" fill="#f0f1f2" font-weight="bold">Flip</text>
+<line x1="934" y1="120" x2="960" y2="120" stroke="#ffffff" stroke-width="2.2"/>
+<text x="968" y="124" font-size="11" fill="#f0f1f2">P prefill (PP3)</text>
+<text x="968" y="137" font-size="10" fill="rgb(128,134,143)">D asleep</text>
+<line x1="934" y1="157" x2="960" y2="157" stroke="#6cc1e8" stroke-width="2.2"/>
+<text x="968" y="161" font-size="11" fill="#f0f1f2">D prefill (TP3)</text>
+<text x="968" y="174" font-size="10" fill="rgb(128,134,143)">D-direct forward</text>
+<circle cx="940" cy="198" r="3.8" fill="#1b1d21" stroke="rgb(128,134,143)" stroke-width="1.6"/>
+<text x="952" y="202" font-size="10" fill="rgb(128,134,143)">hollow = fewer than 10 samples</text>
+<text x="16" y="638" font-size="10" fill="rgb(128,134,143)">Source: 41 NF runs of 4-6 Oct (incl. one 60 min run), median per depth row, min 5 samples per point.</text>
+<text x="16" y="651" font-size="10" fill="rgb(128,134,143)">P = full 16k chunks only (gpu-ms = max over the PP stages), so the curve starts at the middle of the first 16k chunk (~7k). Shorter prompts end in a smaller chunk:</text>
+<text x="16" y="664" font-size="10" fill="rgb(128,134,143)">its tok/s depends on the chunk length (every length differs), not on depth, so it is not plotted (4k-12k chunks reach ~3.4k-5.6k tok/s, 1k-2.5k chunks ~1k-1.5k).</text>
+<text x="16" y="677" font-size="10" fill="rgb(128,134,143)">D = every D-direct forward with &gt;= 256 new tokens (TP0 gpu-ms; Form A workers log none), mostly short follow-up turns. Points sit at the median depth of their samples.</text>
+</svg>

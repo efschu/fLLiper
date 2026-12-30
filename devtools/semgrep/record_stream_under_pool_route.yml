@@ -1,0 +1,35 @@
+rules:
+  - id: htsglang-record-stream-under-pool-route
+    languages: [python]
+    severity: ERROR
+    message: >
+      A bare Tensor.record_stream on a prefill path. Under the pass pool's route (torch._C._cuda_beginAllocateCurrentStreamToPool, torch < 2.13) the
+      allocator parks every record_stream'd free until the pass ends, with no event: 0.376 MiB/row (230bq put payload), 0.94 MiB/row (230v7x9 device collect
+      landing buffers, OOM on the 5090 twice). Hold the tensors in formhp_pendfree instead: `tk = _pendfree.hold([t], [stream], rows=n)`, `_pendfree.release(tk)`
+      after the last read is queued; record_stream stays ONLY in the `if tk is None:` branch (switch off / capture). See formhp_exchange._dc_hold,
+      formhp_worker_forward._hold_put_payload. Pinned by test_formhp_record_stream_rule_1109.py (AST; this file is its Semgrep form).
+    patterns:
+      - pattern: $T.record_stream($S)
+      - pattern-not-inside: |
+          if $TK is None:
+              ...
+      - pattern-not-inside: |
+          if $TK is None and $REST:
+              ...
+      - pattern-not-inside: |
+          with $X.$OUTSIDE():
+              ...
+      - metavariable-regex:
+          metavariable: $OUTSIDE
+          regex: ^.*outside_route$
+    paths:
+      include:
+        - "**/formhp_exchange.py"
+        - "**/formhp_worker_forward.py"
+        - "**/formhp_devorder.py"
+        - "**/formhp_cold_stream.py"
+    metadata:
+      class: record_stream under pool route
+      precision-note: >
+        The known exception of the AST test (the cold stream's plan hand-off) shows up here too; a `with ..._outside_route():` block (pass route suspended; the free inserts events, the block returns at the next malloc without a capture underway) is skipped, narrowed by metavariable-regex;
+        the AST test carries their reasons. A new hit is a new path with the 0.9 MiB/row defect until proven otherwise.

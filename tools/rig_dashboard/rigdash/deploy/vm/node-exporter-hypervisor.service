@@ -1,0 +1,12 @@
+[Unit]
+Description=Prometheus node_exporter (hypervisor-host: Host-RAM, ZFS-ARC, PSI, CPU; fuer VictoriaMetrics im Container)
+After=network-online.target
+
+[Service]
+# nur das LAN-Bein des Hosts, kein Router-/Container-Eingriff; VictoriaMetrics (in the container 192.0.2.88) scrapt
+ExecStart=/opt/node_exporter/node_exporter --web.listen-address=192.0.2.11:9100 --collector.disable-defaults --collector.cpu --collector.meminfo --collector.loadavg --collector.pressure --collector.stat --collector.vmstat --collector.zfs --collector.filesystem --collector.diskstats --collector.netdev --collector.uname --collector.time
+Restart=always
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

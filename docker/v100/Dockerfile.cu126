@@ -1,0 +1,41 @@
+# SKETCH (plan-v100-zwei-treiber-1023.md §4, §12): image for the Tesla V100 ranks (sm_70) of a TP5/PP5 or TP4/PP4 pdflip group.
+# Status: not built, not booted. Built only once the hardware is in (stage 4).
+#
+# Why a second image: CUDA 13 dropped sm_70, torch cu130 starts at Turing. torch 2.11 still ships cu126 wheels WITH sm_70
+# (dev-discuss 15.01.2026: Volta removed from cu128 only), i.e. the SAME torch version as the cu130 image (2.11.0) -> gloo/TCPStore
+# and pickles across the container boundary stay version-identical. Python minor and code commit must match the cu130 image too.
+#
+# Driver userspace: NOT from the nvidia-container-toolkit (it reads the host NVML = 595 and would inject 595 libs). The 580.196.07
+# userspace libs come from the same .run the legacy modules were built from, bind-mounted read-only at run time (run_v100_node.sh).
+ARG CUDA_BASE=nvidia/cuda:12.6.3-cudnn-devel-ubuntu24.04
+FROM ${CUDA_BASE}
+
+ARG PY=3.12
+ARG TORCH=2.11.0
+ENV DEBIAN_FRONTEND=noninteractive \
+    TORCH_CUDA_ARCH_LIST="7.0" \
+    FLLIPER_LEGACY_NODE=1 \
+    PIP_NO_CACHE_DIR=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends python${PY} python${PY}-venv python${PY}-dev git build-essential \
+      ca-certificates util-linux && rm -rf /var/lib/apt/lists/*
+RUN python${PY} -m venv /opt/venv
+ENV PATH=/opt/venv/bin:$PATH
+
+# torch 2.11.0 cu126 (contains sm_70); Triton comes with it (Volta: FMA fallback for tl.dot since Triton 3.3)
+RUN pip install "torch==${TORCH}" --index-url https://download.pytorch.org/whl/cu126 \
+ && python -c "import torch; assert torch.__version__.startswith('${TORCH}'), torch.__version__; assert torch.version.cuda.startswith('12.6'); \
+assert 'sm_70' in torch.cuda.get_arch_list(), torch.cuda.get_arch_list(); print('torch', torch.__version__, torch.cuda.get_arch_list())"
+
+# NCCL only as the named fallback: pin the SAME NCCL version as the cu130 image (cu12 / cu13 builds of one version), else a
+# mixed group cannot form. barlink is the transport (plan §5).
+ARG NCCL_VERSION=PIN-FROM-CU130-IMAGE
+RUN if [ "${NCCL_VERSION}" != "PIN-FROM-CU130-IMAGE" ]; then pip install "nvidia-nccl-cu12==${NCCL_VERSION}"; fi
+
+# fLLiper itself: same commit as the cu130 image, built for sm_70 only. Kernels without an sm_70 path (sgl-kernel, FlashInfer,
+# Marlin, FP8/NVFP4) are NOT installed; the sm_70 kernel set is stage-4 work (plan §7 table).
+COPY . /src/flliper
+RUN pip install -e /src/flliper/python --no-deps
+
+COPY docker/v100/entrypoint.sh /usr/local/bin/v100-entrypoint.sh
+ENTRYPOINT ["/usr/local/bin/v100-entrypoint.sh"]

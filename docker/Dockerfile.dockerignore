@@ -1,0 +1,5 @@
+# The build takes the sources out of .git (what is committed), and beside it only the lists of packages
+*
+!.git
+!docker/requirements*.txt
+!python/flliper/multimodal_gen/requirements-bild.txt

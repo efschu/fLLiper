@@ -1,0 +1,1322 @@
+from __future__ import annotations
+
+import logging
+from collections.abc import Sequence
+from dataclasses import dataclass
+from numbers import Integral
+from typing import Any, List, Optional, Tuple
+
+import torch
+import torch.nn.functional as F
+
+from flliper.srt.layers.quantization.unquant import UnquantizedLinearMethod
+from flliper.srt.layers.sampler import apply_custom_logit_processor
+from flliper.srt.managers.schedule_batch import Req
+from flliper.srt.speculative import formhp_penalties as _formhp_penalties
+from flliper.srt.utils import is_cuda, is_musa
+
+DEFAULT_DFLASH_MASK_TOKEN = "<|MASK|>"
+
+logger = logging.getLogger(__name__)
+
+_DFLASH_SAMPLING_VERIFY_AVAILABLE = False
+_DFLASH_CHAIN_VERIFY_BUFFERS: dict[tuple[Optional[int], int], dict[str, Any]] = {}
+_DFLASH_VERIFY_SKIP_CUSTOM_MASK_BACKENDS = frozenset(
+    {
+        "FlashInferAttnBackend",
+        "FlashInferMLAAttnBackend",
+        "FlashAttentionBackend",
+        "TritonAttnBackend",
+        "TRTLLMHAAttnBackend",
+        "TRTLLMMLABackend",
+    }
+)
+
+
+if is_cuda() or is_musa():
+    try:
+        from sgl_kernel import (
+            top_k_renorm_prob,
+            top_p_renorm_prob,
+            tree_speculative_sampling_target_only,
+        )
+
+        _DFLASH_SAMPLING_VERIFY_AVAILABLE = True
+    except Exception:
+        top_k_renorm_prob = None
+        top_p_renorm_prob = None
+        tree_speculative_sampling_target_only = None
+else:
+    top_k_renorm_prob = None
+    top_p_renorm_prob = None
+    tree_speculative_sampling_target_only = None
+
+
+ENV_TOPK_RENORM_EXACT = "FLLIPER_FORMHP_TOPK_RENORM_EXACT"
+
+
+def top_k_renorm_exact_on() -> bool:
+    """``FLLIPER_FORMHP_TOPK_RENORM_EXACT`` (default ON): the verify's dense top-k renormalisation takes the kept SET from the kernel and the VALUES
+    from torch (:func:`top_k_renorm_reproducible`); 0 = the kernel's own values, as before."""
+    import os
+
+    return str(os.environ.get(ENV_TOPK_RENORM_EXACT, "1")).strip().lower() not in ("0", "false", "off", "no", "")
+
+
+def top_k_renorm_reproducible(probs: torch.Tensor, top_ks: torch.Tensor) -> torch.Tensor:
+    """formhp-exl3-1121 (warm 4): ``top_k_renorm_prob`` with bit-reproducible values.
+
+    MEASURED on the 5090 (22.11., boot gap X3A32, test_which_step_of_the_sampling_verify_is_not_bit_reproducible_on_the_card: 64 rows x 248320
+    classes, 200 runs a step on identical inputs, eager and as a recorded graph): softmax, sum, cumsum, logsumexp, sort, topk, ``top_p_renorm_prob`` and
+    the draw itself give the same bytes every run -- ``top_k_renorm_prob`` does not (199 of 199 runs differ from the first: 833 of 15.9 M values at k=40,
+    6.2 M at "top-k over the whole vocabulary", the last place each: its normaliser is summed in an order that is not fixed). Through the verify's dense
+    path (``max_top_k`` >= vocabulary: a batch with a row that has no top-k limit) the draw then lands one or two ids beside in 17 of 150 calls eager
+    against eager and 24 of 150 graph against eager -- the self-test lines of 10 of the last 70 boots, NVFP4 and EXL3 alike
+    ("FORMHP-SEGGRAPH name=selacc SELFTEST FAIL ... n_diff=1 first=6 eager=208719 replay=208720", "seg:bs8 by=11 of 12 selacc variants captured";
+    "FORMHP-CXXLOOP SELFTEST FAIL stage=tail ... bonus: python=[.. 11878 ..] engine=[.. 11877 ..]": the key stays on the Python stretch for the boot).
+
+    The kernel still finds WHICH classes are kept (its pivot search, no sort); the kept probabilities are the input's own, normalised by ``torch.sum``
+    (reproducible, measured). Capturable: tensor operations only."""
+    r = top_k_renorm_prob(probs, top_ks)
+    if not top_k_renorm_exact_on():
+        return r
+    kept = torch.where(r > 0, probs.to(r.dtype), r)                   # r is 0 outside the kept set
+    total = kept.sum(dim=-1, keepdim=True)
+    return kept.div_(torch.where(total > 0, total, torch.ones_like(total)))
+
+
+def is_dflash_sampling_verify_available() -> bool:
+    return _DFLASH_SAMPLING_VERIFY_AVAILABLE
+
+
+def scale_kv_cell_size_per_token_for_dflash(
+    *,
+    target_cell_size_per_token: int,
+    target_num_layers: int,
+    draft_num_layers: int,
+    draft_cell_size_per_token: Optional[int] = None,
+) -> int:
+    """Compute bytes/token budget for combined target+draft KV pools (DFLASH).
+
+    DFLASH runs a separate draft runner with its own KV pool. The target runner's
+    token capacity must fit both pools in aggregate.
+
+    Returns:
+        Approximate per-token bytes for (target KV + draft KV), expressed as a
+        scaled version of `target_cell_size_per_token`, unless an explicit
+        `draft_cell_size_per_token` is provided (in which case we sum them).
+    """
+    if target_cell_size_per_token <= 0:
+        raise ValueError(
+            "target_cell_size_per_token must be positive, "
+            f"got {target_cell_size_per_token}."
+        )
+
+    if draft_cell_size_per_token is not None:
+        draft_cell_size_per_token = int(draft_cell_size_per_token)
+        if draft_cell_size_per_token <= 0:
+            raise ValueError(
+                "draft_cell_size_per_token must be positive when provided, "
+                f"got {draft_cell_size_per_token}."
+            )
+        return int(target_cell_size_per_token) + int(draft_cell_size_per_token)
+
+    if target_num_layers <= 0 or draft_num_layers <= 0:
+        return int(target_cell_size_per_token)
+
+    total_layers = int(target_num_layers) + int(draft_num_layers)
+    return (
+        int(target_cell_size_per_token) * int(total_layers) + int(target_num_layers) - 1
+    ) // int(target_num_layers)
+
+
+def resolve_dflash_verify_mask_policy(attn_backend: Any) -> tuple[str, bool]:
+    backend = attn_backend
+    for _ in range(4):
+        full_backend = getattr(backend, "full_attn_backend", None)
+        if full_backend is None:
+            break
+        backend = full_backend
+    backend_name = type(backend).__name__
+    return backend_name, (backend_name not in _DFLASH_VERIFY_SKIP_CUSTOM_MASK_BACKENDS)
+
+
+def apply_dflash_verify_logits_adjustments(
+    *,
+    next_token_logits: torch.Tensor,
+    sampling_info: Any,
+    draft_token_num: int,
+) -> None:
+    """Apply sampling-time logit adjustments for DFlash verify in place.
+
+    This keeps v1 and v2 verify semantics aligned while letting overlap scheduling
+    use the cheaper precomputed `acc_linear_penalties` path instead of allocating a
+    repeated `[bs * draft_token_num, vocab]` penalty tensor every step.
+    """
+    if sampling_info is None:
+        return
+    if next_token_logits.ndim != 2:
+        raise ValueError(
+            "next_token_logits must be 2D, "
+            f"got shape={tuple(next_token_logits.shape)}."
+        )
+    if draft_token_num <= 0:
+        raise ValueError(f"draft_token_num must be positive, got {draft_token_num}.")
+
+    bs = len(sampling_info)
+    if next_token_logits.shape[0] != bs * draft_token_num:
+        raise ValueError(
+            "next_token_logits row count mismatch for DFlash verify adjustments. "
+            f"Expected {bs * draft_token_num}, got {next_token_logits.shape[0]}."
+        )
+
+    if sampling_info.has_custom_logit_processor:
+        apply_custom_logit_processor(
+            next_token_logits,
+            sampling_info,
+            num_tokens_in_batch=draft_token_num,
+        )
+
+    acc_linear_penalties = getattr(sampling_info, "acc_linear_penalties", None)
+    penalizer = getattr(sampling_info, "penalizer_orchestrator", None)
+    vocab_mask = getattr(sampling_info, "vocab_mask", None)
+    logit_bias = getattr(sampling_info, "logit_bias", None)
+
+    logits_3d: Optional[torch.Tensor] = None
+
+    def get_logits_3d() -> torch.Tensor:
+        nonlocal logits_3d
+        if logits_3d is None:
+            logits_3d = next_token_logits.reshape(bs, draft_token_num, -1)
+        return logits_3d
+
+    # Dense fallback only when we need live penalizer application or a vocab mask.
+    # In overlap scheduling the common path is `acc_linear_penalties`, which can be
+    # broadcast over the verify block without materializing a repeated buffer.
+    if (
+        penalizer is not None and penalizer.is_required and acc_linear_penalties is None
+    ) or vocab_mask is not None:
+        linear_penalty = torch.zeros(
+            (bs, next_token_logits.shape[1]),
+            dtype=torch.float32,
+            device=next_token_logits.device,
+        )
+        sampling_info.apply_logits_bias(linear_penalty)
+        get_logits_3d().add_(
+            linear_penalty[:, None, :].to(dtype=next_token_logits.dtype)
+        )
+        return
+
+    if acc_linear_penalties is not None:
+        if (
+            acc_linear_penalties.device != next_token_logits.device
+            or acc_linear_penalties.dtype != next_token_logits.dtype
+        ):
+            acc_linear_penalties = acc_linear_penalties.to(
+                device=next_token_logits.device,
+                dtype=next_token_logits.dtype,
+            )
+        get_logits_3d().add_(acc_linear_penalties[:, None, :])
+
+    if logit_bias is not None:
+        if (
+            logit_bias.device != next_token_logits.device
+            or logit_bias.dtype != next_token_logits.dtype
+        ):
+            logit_bias = logit_bias.to(
+                device=next_token_logits.device,
+                dtype=next_token_logits.dtype,
+            )
+        get_logits_3d().add_(logit_bias[:, None, :])
+
+
+#: cxx-dauerschleife-1105 §14: the seat count the chain-verify buffers are born at (set once by the DFlash worker, set_chain_verify_stable_cap)
+_CHAIN_VERIFY_STABLE_CAP = 0
+
+
+def set_chain_verify_stable_cap(cap: int) -> None:
+    global _CHAIN_VERIFY_STABLE_CAP
+    _CHAIN_VERIFY_STABLE_CAP = max(int(_CHAIN_VERIFY_STABLE_CAP), int(cap or 0))
+
+
+def _get_or_create_chain_verify_buffers(
+    *,
+    bs: int,
+    draft_token_num: int,
+    device: torch.device,
+    stable_cap: int = 0,
+) -> tuple[
+    torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor
+]:
+    key = (device.index, int(draft_token_num))
+    cached = _DFLASH_CHAIN_VERIFY_BUFFERS.get(key)
+    cap_bs = 0 if cached is None else int(cached["cap_bs"])
+    if cap_bs < bs:
+        # cxx-dauerschleife-1105 §14: ``stable_cap`` (the server's seat count, DFlashWorkerV2._stable_buffer_cap) -- the buffers are born
+        # ONCE at that size: a doubling at bs 2 / 3 / 5 moved their addresses, and every FORMHP-SEGGRAPH key of the selector accept pins them
+        # (a new key without a graph -> the C++ engine's tail recording had to wait / failed at bs2 in 230cz)
+        new_cap = max(int(bs), int(stable_cap or 0), int(_CHAIN_VERIFY_STABLE_CAP), cap_bs * 2 if cap_bs > 0 else int(bs))
+        if cached is not None:
+            # a growth from a held capacity: reported like every persistent buffer (a recording inside defers, the old tensors are retired
+            # until the replays launched before it finished, the re-allocation generation moves -- recordings that baked them re-record)
+            from flliper.srt.speculative import formhp_round_record as _rr
+
+            _rr.note_grow("dflash.chain_verify_buffers", cap_bs, new_cap, [v for k, v in cached.items() if k != "cap_bs"])
+        retrieve_index = torch.arange(
+            new_cap * draft_token_num, dtype=torch.int64, device=device
+        ).view(new_cap, draft_token_num)
+        row_next = torch.arange(
+            1, draft_token_num + 1, dtype=torch.int64, device=device
+        )
+        row_next[-1] = -1
+        retrieve_next_token = row_next.unsqueeze(0).expand(new_cap, -1).clone()
+        retrieve_next_sibling = torch.full(
+            (new_cap, draft_token_num), -1, dtype=torch.int64, device=device
+        )
+        predicts = torch.empty(
+            (new_cap * draft_token_num,), dtype=torch.int32, device=device
+        )
+        accept_index = torch.empty(
+            (new_cap, draft_token_num), dtype=torch.int32, device=device
+        )
+        accept_token_num = torch.empty((new_cap,), dtype=torch.int32, device=device)
+        cached = {
+            "cap_bs": int(new_cap),
+            "retrieve_index": retrieve_index,
+            "retrieve_next_token": retrieve_next_token,
+            "retrieve_next_sibling": retrieve_next_sibling,
+            "predicts": predicts,
+            "accept_index": accept_index,
+            "accept_token_num": accept_token_num,
+        }
+        _DFLASH_CHAIN_VERIFY_BUFFERS[key] = cached
+
+    assert cached is not None
+    retrieve_index = cached["retrieve_index"][:bs]
+    retrieve_next_token = cached["retrieve_next_token"][:bs]
+    retrieve_next_sibling = cached["retrieve_next_sibling"][:bs]
+    predicts = cached["predicts"][: bs * draft_token_num]
+    accept_index = cached["accept_index"][:bs]
+    accept_token_num = cached["accept_token_num"][:bs]
+    return (
+        retrieve_index,
+        retrieve_next_token,
+        retrieve_next_sibling,
+        predicts,
+        accept_index,
+        accept_token_num,
+    )
+
+
+def build_target_layer_ids(num_target_layers: int, num_draft_layers: int) -> List[int]:
+    """Select target layer indices used to build DFlash context features.
+
+    Args:
+        num_target_layers: Number of transformer layers in the runtime target model.
+        num_draft_layers: Number of layers in the DFlash draft model.
+
+    Returns:
+        A list of 0-based target layer indices of length `num_draft_layers`.
+
+    Notes:
+        - DFlash uses hidden states after each selected target layer (HF-style).
+        - fLLiper captures "before layer i", so the model hook will typically add +1
+          when mapping to capture points.
+    """
+    if num_target_layers <= 0:
+        raise ValueError(
+            f"num_target_layers must be positive, got {num_target_layers}."
+        )
+    if num_draft_layers <= 0:
+        raise ValueError(f"num_draft_layers must be positive, got {num_draft_layers}.")
+
+    if num_draft_layers == 1:
+        return [num_target_layers // 2]
+
+    start = 1
+    end = num_target_layers - 3
+    if end < start:
+        raise ValueError(
+            "DFlash layer selection requires num_target_layers >= 4. "
+            f"Got num_target_layers={num_target_layers}."
+        )
+
+    span = end - start
+    return [
+        int(round(start + (i * span) / (num_draft_layers - 1)))
+        for i in range(num_draft_layers)
+    ]
+
+
+def get_dflash_layer_types(config: Any) -> Optional[Sequence[str]]:
+    text_config = _get_text_config(config)
+    layer_types = _cfg_get(text_config, "layer_types", _cfg_get(config, "layer_types"))
+    if layer_types is None:
+        return None
+    if isinstance(layer_types, str) or not isinstance(layer_types, Sequence):
+        raise ValueError(
+            "DFLASH config.layer_types must be a sequence of attention type strings."
+        )
+    return layer_types
+
+
+def get_dflash_attention_sliding_window_size(config: Any) -> Optional[int]:
+    layer_types = get_dflash_layer_types(config)
+    if layer_types is None or "sliding_attention" not in layer_types:
+        return None
+
+    text_config = _get_text_config(config)
+    sliding_window = _cfg_get(
+        text_config, "sliding_window", _cfg_get(config, "sliding_window")
+    )
+    if sliding_window is None:
+        raise ValueError(
+            "DFLASH sliding_attention layers require config.sliding_window."
+        )
+
+    # HF sliding windows include the current token; fLLiper stores window_left.
+    return int(sliding_window) - 1
+
+
+def _cfg_get(config: Any, key: str, default: Any = None) -> Any:
+    if isinstance(config, dict):
+        return config.get(key, default)
+    return getattr(config, key, default)
+
+
+def _get_text_config(config: Any) -> Any:
+    if config is None:
+        return None
+    if isinstance(config, dict):
+        return config.get("text_config", config)
+    text_config = getattr(config, "text_config", None)
+    if text_config is not None:
+        return text_config
+    get_text_config = getattr(config, "get_text_config", None)
+    if callable(get_text_config):
+        try:
+            resolved = get_text_config()
+            if resolved is not None:
+                return resolved
+        except TypeError:
+            pass
+    return config
+
+
+def _get_dflash_config(config: Any) -> dict:
+    if isinstance(config, dict):
+        cfg = config.get("dflash_config", None)
+    else:
+        cfg = getattr(config, "dflash_config", None)
+    if cfg is None:
+        return {}
+    if isinstance(cfg, dict):
+        return cfg
+
+    try:
+        return dict(cfg)
+    except Exception:
+        return {}
+
+
+def _parse_optional_int(
+    value: Any,
+    *,
+    field_name: str,
+    min_value: Optional[int] = None,
+) -> Optional[int]:
+    if value is None:
+        return None
+    try:
+        parsed = int(value)
+    except Exception as e:
+        raise ValueError(f"Invalid {field_name}={value!r}.") from e
+    if min_value is not None and parsed < int(min_value):
+        comparator = "positive" if int(min_value) == 1 else f">= {int(min_value)}"
+        raise ValueError(f"{field_name} must be {comparator}, got {parsed}.")
+    return parsed
+
+
+@dataclass(frozen=True)
+class DFlashDraftConfig:
+    num_hidden_layers: Optional[int]
+    num_target_layers: Optional[int]
+    block_size: Optional[int]
+    conv_kernel_size: int
+    conv_group_size: int
+    selector_rank: int
+    selector_top_k: int
+    output_multiplier: float
+    final_logit_softcapping: Optional[float]
+    target_layer_ids: Optional[List[int]]
+    mask_token: str
+    mask_token_id: Optional[int]
+
+    def require_num_layers(self) -> int:
+        if self.num_hidden_layers is None:
+            raise ValueError(
+                "DFLASH requires draft num_hidden_layers in config. "
+                "Got config without num_hidden_layers."
+            )
+        return int(self.num_hidden_layers)
+
+    def resolve_block_size(self, *, default: Optional[int] = None) -> Optional[int]:
+        return self.block_size if self.block_size is not None else default
+
+    def resolve_target_layer_ids(
+        self,
+        *,
+        target_num_layers: int,
+        draft_num_layers: Optional[int] = None,
+    ) -> List[int]:
+        target_num_layers = int(target_num_layers)
+        if target_num_layers <= 0:
+            raise ValueError(
+                f"target_num_layers must be positive, got {target_num_layers}."
+            )
+
+        if self.target_layer_ids is None:
+            if draft_num_layers is None:
+                draft_num_layers = self.require_num_layers()
+            return build_target_layer_ids(target_num_layers, int(draft_num_layers))
+
+        resolved = list(self.target_layer_ids)
+        if len(resolved) <= 0:
+            raise ValueError(
+                "DFLASH dflash_config.target_layer_ids must be non-empty. "
+                f"Got len(target_layer_ids)={len(resolved)}."
+            )
+        for idx, val in enumerate(resolved):
+            if val < 0 or val >= target_num_layers:
+                raise ValueError(
+                    "DFLASH target_layer_ids contains an out-of-range layer id. "
+                    f"target_layer_ids[{idx}]={val}, target_num_layers={target_num_layers}."
+                )
+        return resolved
+
+
+def parse_dflash_draft_config(*, draft_hf_config: Any) -> DFlashDraftConfig:
+    """Parse and validate DFLASH draft config fields from HF config/dict."""
+    dflash_cfg = _get_dflash_config(draft_hf_config)
+    draft_text_config = _get_text_config(draft_hf_config)
+
+    num_hidden_layers = _parse_optional_int(
+        _cfg_get(draft_text_config, "num_hidden_layers", None),
+        field_name="DFLASH draft num_hidden_layers",
+        min_value=1,
+    )
+    raw_num_target_layers = dflash_cfg.get(
+        "num_target_layers",
+        _cfg_get(draft_hf_config, "num_target_layers", None),
+    )
+    num_target_layers = _parse_optional_int(
+        raw_num_target_layers,
+        field_name="DFLASH draft num_target_layers",
+        min_value=1,
+    )
+
+    # Keep support for current checkpoints where block_size is top-level.
+    raw_block_size = dflash_cfg.get(
+        "block_size",
+        _cfg_get(draft_hf_config, "block_size", None),
+    )
+    block_size = _parse_optional_int(
+        raw_block_size,
+        field_name="DFLASH block_size",
+        min_value=1,
+    )
+
+    conv_kernel_size = _parse_optional_int(
+        dflash_cfg.get("conv_kernel_size", 0),
+        field_name="DFLASH conv_kernel_size",
+        min_value=0,
+    )
+    conv_group_size = _parse_optional_int(
+        dflash_cfg.get("conv_group_size", 0),
+        field_name="DFLASH conv_group_size",
+        min_value=0,
+    )
+    if bool(conv_kernel_size) != bool(conv_group_size):
+        raise ValueError(
+            "DFLASH grouped convolution needs conv_kernel_size and conv_group_size "
+            f"together. Got conv_kernel_size={conv_kernel_size}, "
+            f"conv_group_size={conv_group_size}."
+        )
+    selector_rank = _parse_optional_int(
+        dflash_cfg.get("selector_rank", 0),
+        field_name="DFLASH selector rank",
+        min_value=0,
+    )
+    selector_top_k = _parse_optional_int(
+        dflash_cfg.get("selector_top_k", 0),
+        field_name="DFLASH selector top_k",
+        min_value=0,
+    )
+    if bool(selector_rank) != bool(selector_top_k):
+        raise ValueError(
+            "DFLASH selector needs rank and top_k together. "
+            f"Got rank={selector_rank}, top_k={selector_top_k}."
+        )
+
+    output_multiplier = float(dflash_cfg.get("output_multiplier", 1.0))
+    if output_multiplier <= 0:
+        raise ValueError("DFLASH output_multiplier must be positive.")
+    softcap = float(dflash_cfg.get("final_logit_softcapping") or 0.0)
+    final_logit_softcapping = softcap if softcap > 0 else None
+
+    layer_ids = dflash_cfg.get(
+        "target_layer_ids",
+        _cfg_get(draft_hf_config, "target_layer_ids", None),
+    )
+    parsed_target_layer_ids: Optional[List[int]]
+    if layer_ids is None:
+        parsed_target_layer_ids = None
+    else:
+        if not isinstance(layer_ids, (list, tuple)):
+            raise ValueError(
+                "DFLASH dflash_config.target_layer_ids must be a list of ints, "
+                f"got type={type(layer_ids).__name__}."
+            )
+        parsed_target_layer_ids = [int(x) for x in layer_ids]
+        if len(parsed_target_layer_ids) <= 0:
+            raise ValueError(
+                "DFLASH dflash_config.target_layer_ids must be non-empty. "
+                f"Got len(target_layer_ids)={len(parsed_target_layer_ids)}."
+            )
+
+    mask_token = dflash_cfg.get("mask_token", None)
+    if mask_token is None:
+        mask_token = DEFAULT_DFLASH_MASK_TOKEN
+    if not isinstance(mask_token, str) or not mask_token:
+        raise ValueError(
+            "DFLASH dflash_config.mask_token must be a non-empty string, "
+            f"got {mask_token!r}."
+        )
+
+    mask_token_id = dflash_cfg.get("mask_token_id", None)
+    if mask_token_id is not None:
+        if not isinstance(mask_token_id, Integral) or isinstance(mask_token_id, bool):
+            raise ValueError(
+                "DFLASH dflash_config.mask_token_id must be an integer, "
+                f"got {mask_token_id!r} (type={type(mask_token_id).__name__})."
+            )
+        mask_token_id = int(mask_token_id)
+        if mask_token_id < 0:
+            raise ValueError(
+                "DFLASH dflash_config.mask_token_id must be non-negative, "
+                f"got {mask_token_id}."
+            )
+
+    return DFlashDraftConfig(
+        num_hidden_layers=num_hidden_layers,
+        num_target_layers=num_target_layers,
+        block_size=block_size,
+        conv_kernel_size=conv_kernel_size,
+        conv_group_size=conv_group_size,
+        selector_rank=selector_rank,
+        selector_top_k=selector_top_k,
+        output_multiplier=output_multiplier,
+        final_logit_softcapping=final_logit_softcapping,
+        target_layer_ids=parsed_target_layer_ids,
+        mask_token=mask_token,
+        mask_token_id=mask_token_id,
+    )
+
+
+# is_floating_point() is True for fp8; list dtypes explicitly.
+_DENSE_HEAD_DTYPES = (torch.float16, torch.bfloat16, torch.float32)
+
+
+def is_dense_head_weight(weight: Any) -> bool:
+    """Whether an lm_head weight can be read as a plain matrix. A quantized head
+    stores packed values, which a dense matmul would read as if they were
+    activations."""
+    return weight is not None and weight.dtype in _DENSE_HEAD_DTYPES
+
+
+def can_dflash_slice_qkv_weight(qkv_proj: Any) -> Tuple[bool, str]:
+    """Validate whether DFlash can slice KV weights from a fused QKV linear layer."""
+    if getattr(qkv_proj, "kv_weight_bf16", None) is not None:
+        return True, ""  # pd-v100 1223: an 8-bit q/k/v whose K and V rows were kept as shipped (dflash_kv_rows)
+    quant_method = getattr(qkv_proj, "quant_method", None)
+    if not isinstance(quant_method, UnquantizedLinearMethod):
+        return (
+            False,
+            "quantized qkv_proj is not supported for this path "
+            f"(quant_method={type(quant_method).__name__})",
+        )
+    if not hasattr(qkv_proj, "weight"):
+        return False, "qkv weight tensor is missing"
+    return True, ""
+
+
+def dflash_kv_rows(qkv_proj: Any, q_size: int, kv_size: int) -> torch.Tensor:
+    """The unquantised K and V rows [2 x kv_size, in] of a q/k/v projection on its device: a slice of its weight, or the rows an 8-bit projection kept beside it (FormhpDraftInt8G32Method)."""
+    kept = getattr(qkv_proj, "kv_weight_bf16", None)
+    if kept is None:
+        return qkv_proj.weight[q_size : q_size + 2 * kv_size]
+    if tuple(kept.shape)[0] != 2 * int(kv_size):
+        raise ValueError(f"kv_weight_bf16 {tuple(kept.shape)}: expected {2 * int(kv_size)} rows")
+    return kept.to(qkv_proj.weight.device)
+
+
+def can_dflash_use_fused_qkv_proj(qkv_proj: Any) -> Tuple[bool, str]:
+    """Validate whether a QKV layer is eligible for DFlash fused KV materialization."""
+    eligible, reason = can_dflash_slice_qkv_weight(qkv_proj)
+    if not eligible:
+        return False, reason
+    if getattr(qkv_proj, "bias", None) is not None:
+        return False, "qkv bias is not supported for fused KV path"
+    return True, ""
+
+
+#: 27b-specverify-1023: q-row checks of the DFlash2 selector sample before the
+#: rejection-sampling verify. Column order of the stats tensor
+#: (``selector_q_guard_scatter(stats=...)``).
+SELECTOR_Q_GUARD_STATS = ("slots", "fallback", "nonfinite", "badsum", "notin", "dup")
+_SELECTOR_Q_SUM_TOL = 1e-3
+
+
+def _qguard_fused_on(draft_probs: torch.Tensor, candidate_ids: torch.Tensor, q_rows: torch.Tensor,
+                     draft_tokens: torch.Tensor, stats: Optional[torch.Tensor]) -> bool:
+    """formhp-qguard-1028: the fused guard applies (switch on, a device Triton runs on -- CUDA, or the CPU under
+    TRITON_INTERPRET=1 --, the layouts it addresses)."""
+    import os
+
+    from flliper.srt.environ import envs
+
+    if not envs.FLLIPER_FORMHP_QGUARD_FUSED.get():
+        return False
+    if not (draft_probs.is_cuda or os.environ.get("TRITON_INTERPRET") == "1"):
+        return False
+    if draft_probs.dim() != 3 or draft_probs.stride(-1) != 1 or draft_probs.dtype != torch.float32:
+        return False
+    if candidate_ids.dim() != 3 or q_rows.shape != candidate_ids.shape or draft_tokens.dim() != 2:
+        return False
+    if tuple(candidate_ids.shape[:2]) != tuple(draft_probs.shape[:2]) or tuple(draft_tokens.shape) != tuple(
+            draft_probs.shape[:2]):
+        return False
+    if stats is not None and (stats.dtype != torch.int64 or stats.numel() != len(SELECTOR_Q_GUARD_STATS)
+                              or not stats.is_contiguous()):
+        return False
+    return candidate_ids.shape[-1] >= 1
+
+
+_QGUARD_KERNEL = None
+
+
+def _qguard_kernel():
+    """formhp-qguard-1028: one program per (row, slot): the guard's checks over the K candidates, the scatter of q (or the
+    point mass at the drafted token) into the slot's dense row, the six counters by atomic adds."""
+    global _QGUARD_KERNEL
+    if _QGUARD_KERNEL is not None:
+        return _QGUARD_KERNEL
+    import triton
+    import triton.language as tl
+
+    @triton.jit
+    def _qguard(dp_ptr, ids_ptr, q_ptr, x_ptr, fb_ptr, st_ptr, G, K,
+                dp_sb, dp_sg, id_sb, id_sg, id_sk, q_sb, q_sg, q_sk, x_sb, x_sg,
+                TOL: tl.constexpr, HAS_STATS: tl.constexpr, BK: tl.constexpr):
+        pid = tl.program_id(0)
+        b = pid // G
+        g = pid % G
+        k = tl.arange(0, BK)
+        km = k < K
+        ids = tl.load(ids_ptr + b * id_sb + g * id_sg + k * id_sk, mask=km, other=0).to(tl.int64)
+        q = tl.load(q_ptr + b * q_sb + g * q_sg + k * q_sk, mask=km, other=0.0).to(tl.float32)
+        x = tl.load(x_ptr + b * x_sb + g * x_sg).to(tl.int64)
+        fin = (q == q) & (tl.abs(q) != float("inf"))
+        nonfinite = tl.sum((km & (fin == 0)).to(tl.int32), axis=0) > 0
+        row_finite = nonfinite == 0
+        q0 = tl.where(fin & km, q, 0.0)
+        negative = row_finite & (tl.sum((km & (q0 < 0)).to(tl.int32), axis=0) > 0)
+        badsum = row_finite & (tl.abs(tl.sum(q0, axis=0) - 1.0) > TOL)
+        match = km & (ids == x)
+        nmatch = tl.sum(match.to(tl.int32), axis=0)
+        qx = tl.sum(tl.where(match, q0, 0.0), axis=0)
+        notin = row_finite & ((nmatch != 1) | (qx <= 0.0) | (qx != qx))
+        # duplicate ids: any pair i < j among the K candidates (the eager guard sorts; same answer)
+        kj = tl.arange(0, BK)
+        idj = tl.load(ids_ptr + b * id_sb + g * id_sg + kj * id_sk, mask=kj < K, other=0).to(tl.int64)
+        pair = (ids[:, None] == idj[None, :]) & (k[:, None] < kj[None, :]) & km[:, None] & (kj < K)[None, :]
+        dup = tl.sum(tl.sum(pair.to(tl.int32), axis=1), axis=0) > 0
+        fallback = nonfinite | negative | badsum | notin | dup
+        row = dp_ptr + b * dp_sb + g * dp_sg
+        tl.store(row + ids, tl.where(fallback, 0.0, q0), mask=km)
+        tl.debug_barrier()
+        # the point mass at x: the row is zero there (zero on entry, zeros scattered for an invalid row) -- the eager
+        # guard's scatter_add_ of the fallback flag
+        cur = tl.load(row + x)
+        tl.store(row + x, cur + fallback.to(tl.float32), mask=fallback)
+        tl.store(fb_ptr + pid, fallback)
+        if HAS_STATS:
+            tl.atomic_add(st_ptr + 0, 1)
+            tl.atomic_add(st_ptr + 1, fallback.to(tl.int64))
+            tl.atomic_add(st_ptr + 2, nonfinite.to(tl.int64))
+            tl.atomic_add(st_ptr + 3, (badsum | negative).to(tl.int64))
+            tl.atomic_add(st_ptr + 4, notin.to(tl.int64))
+            tl.atomic_add(st_ptr + 5, dup.to(tl.int64))
+
+    _QGUARD_KERNEL = _qguard
+    return _qguard
+
+
+def _selector_q_guard_scatter_fused(*, draft_probs, candidate_ids, q_rows, draft_tokens, stats) -> torch.Tensor:
+    """formhp-qguard-1028: :func:`selector_q_guard_scatter` as one launch (no eager op besides the mask's allocation)."""
+    import triton
+
+    B, G, K = (int(s) for s in candidate_ids.shape)
+    fallback = torch.empty((B, G), dtype=torch.bool, device=draft_probs.device)
+    if B * G == 0:
+        return fallback
+    kern = _qguard_kernel()
+    st = stats if stats is not None else fallback  # never written without HAS_STATS
+    kern[(B * G,)](
+        draft_probs, candidate_ids, q_rows, draft_tokens, fallback, st, G, K,
+        draft_probs.stride(0), draft_probs.stride(1),
+        candidate_ids.stride(0), candidate_ids.stride(1), candidate_ids.stride(2),
+        q_rows.stride(0), q_rows.stride(1), q_rows.stride(2),
+        draft_tokens.stride(0), draft_tokens.stride(1),
+        TOL=_SELECTOR_Q_SUM_TOL, HAS_STATS=stats is not None, BK=max(2, triton.next_power_of_2(K)),
+    )
+    return fallback
+
+
+def selector_q_guard_scatter(
+    *,
+    draft_probs: torch.Tensor,
+    candidate_ids: torch.Tensor,
+    q_rows: torch.Tensor,
+    draft_tokens: torch.Tensor,
+    stats: Optional[torch.Tensor] = None,
+) -> torch.Tensor:
+    """Scatter the selector's sparse q into ``draft_probs`` so that the verify stays
+    EXACT whatever the draft handed over (27b-specverify-1023).
+
+    The classic verify (reject_sampling.speculative_sampling_classic_kernel)
+    accepts the drafted token x with ``u * q(x) < p(x)`` and samples a rejection
+    from ``relu(p - q)``. That reproduces the target distribution p only when q
+    is a probability row and x was drawn from it. A non-finite q row (one +inf
+    selector score already turns the whole softmax row into NaN) breaks it
+    silently: ``u * NaN < p`` is False (always reject) and ``relu(p - NaN)`` is
+    0, so every selector candidate drops out of the output distribution -- the
+    target's own top token never comes out once the draft listed it (boot
+    dkr27bint4arbar1int4ar10231552: broken draft RoPE, foreign tokens and
+    degeneration in long SAMPLED answers, greedy clean). q(x) == 0 (x not among
+    the candidates) would accept x whenever p(x) > 0.
+
+    Every slot whose q row is not a valid proposal for x -- non-finite or
+    negative entries, a sum off 1, x not exactly once among the candidate ids,
+    q(x) <= 0, duplicate candidate ids -- gets the point mass at x instead. That
+    is the target-only rule (accept with p(x), residual p without x), which is
+    exact for ANY proposal mechanism; a valid slot keeps its q. No host sync.
+
+    ``draft_probs``: [bs, gamma, vocab], all zero on entry (the caller's buffer).
+    ``candidate_ids`` / ``q_rows``: [bs, gamma, K]. ``draft_tokens``: [bs, gamma],
+    the drafted tokens the target verifies (candidates[:, 1:]).
+    ``stats``: optional int64 [len(SELECTOR_Q_GUARD_STATS)] accumulator.
+    Returns the per-slot fallback mask [bs, gamma] (bool).
+
+    formhp-qguard-1028: one fused launch when FLLIPER_FORMHP_QGUARD_FUSED (default on) and the layouts allow it; the eager
+    torch body below otherwise. The values scattered and the counters are the same (the sum check's fp32 order may differ
+    in the last bit, |sum - 1| against a 1e-3 tolerance).
+    """
+    if _qguard_fused_on(draft_probs, candidate_ids, q_rows, draft_tokens, stats):
+        return _selector_q_guard_scatter_fused(draft_probs=draft_probs, candidate_ids=candidate_ids, q_rows=q_rows,
+                                               draft_tokens=draft_tokens, stats=stats)
+    return _selector_q_guard_scatter_torch(draft_probs=draft_probs, candidate_ids=candidate_ids, q_rows=q_rows,
+                                           draft_tokens=draft_tokens, stats=stats)
+
+
+def _selector_q_guard_scatter_torch(
+    *,
+    draft_probs: torch.Tensor,
+    candidate_ids: torch.Tensor,
+    q_rows: torch.Tensor,
+    draft_tokens: torch.Tensor,
+    stats: Optional[torch.Tensor] = None,
+) -> torch.Tensor:
+    """The eager guard (``selector_q_guard_scatter``'s contract; the A/B and the fused kernel's reference)."""
+    ids = candidate_ids.to(torch.int64)
+    x = draft_tokens.to(device=ids.device, dtype=torch.int64)
+    q = q_rows.to(torch.float32)
+    finite = torch.isfinite(q)
+    row_finite = finite.all(dim=-1)
+    nonfinite = ~row_finite
+    q0 = torch.where(finite, q, torch.zeros_like(q))
+    # The counters below are reported per cause, so a non-finite row counts there
+    # only (it would trip the sum and the q(x) checks as well).
+    negative = row_finite & (q0 < 0).any(dim=-1)
+    badsum = row_finite & ((q0.sum(dim=-1) - 1.0).abs() > _SELECTOR_Q_SUM_TOL)
+    match = ids == x.unsqueeze(-1)
+    qx = torch.where(match, q0, torch.zeros_like(q0)).sum(dim=-1)
+    notin = row_finite & ((match.sum(dim=-1) != 1) | ~(qx > 0))
+    if ids.shape[-1] > 1:
+        srt = torch.sort(ids, dim=-1).values
+        dup = (srt[..., 1:] == srt[..., :-1]).any(dim=-1)
+    else:
+        dup = torch.zeros_like(notin)
+    fallback = nonfinite | negative | badsum | notin | dup
+    keep = (~fallback).unsqueeze(-1)
+    draft_probs.scatter_(-1, ids, torch.where(keep, q0, torch.zeros_like(q0)))
+    # Invalid rows are all zero now (duplicates scattered zeros), so adding 1 at x
+    # makes them the point mass at the drafted token.
+    draft_probs.scatter_add_(
+        -1, x.unsqueeze(-1), fallback.to(draft_probs.dtype).unsqueeze(-1)
+    )
+    if stats is not None:
+        stats.add_(
+            torch.stack(
+                (
+                    torch.full_like(fallback, True).sum(),
+                    fallback.sum(),
+                    nonfinite.sum(),
+                    (badsum | negative).sum(),
+                    notin.sum(),
+                    dup.sum(),
+                )
+            ).to(stats.dtype)
+        )
+    return fallback
+
+
+def compute_dflash_correct_drafts_and_bonus(
+    *,
+    candidates: torch.Tensor,
+    target_predict: torch.Tensor,
+) -> Tuple[torch.Tensor, torch.Tensor]:
+    """Compute DFlash accept lengths and bonus tokens (greedy verify rule).
+
+    Args:
+        candidates: Token ids proposed by the DFlash draft, including the current token.
+            Shape: [bs, block_size]. candidates[:, 0] is the current token.
+        target_predict: Token ids predicted by the target model for each position in the block.
+            Shape: [bs, block_size]. target_predict[:, t] corresponds to argmax at position t.
+
+    Returns:
+        correct_len: int32 tensor [bs], number of accepted *draft* tokens (excluding current token and bonus token).
+        bonus: int64 tensor [bs], the target-predicted token at index correct_len (the "bonus" token to append).
+
+    Notes:
+        Matches the reference implementation rule:
+          accept while candidates[:, 1:] == target_predict[:, :-1] consecutively.
+    """
+    if candidates.ndim != 2:
+        raise ValueError(f"candidates must be 2D, got shape={tuple(candidates.shape)}")
+    if target_predict.shape != candidates.shape:
+        raise ValueError(
+            "target_predict must have the same shape as candidates. "
+            f"candidates.shape={tuple(candidates.shape)}, target_predict.shape={tuple(target_predict.shape)}"
+        )
+
+    bs, block_size = candidates.shape
+    if bs <= 0:
+        raise ValueError(f"batch size must be positive, got {bs}.")
+    if block_size <= 0:
+        raise ValueError(f"block_size must be positive, got {block_size}.")
+
+    matches = candidates[:, 1:] == target_predict[:, :-1]
+    correct_len = matches.to(torch.int32).cumprod(dim=1).sum(dim=1)
+    bonus = target_predict[torch.arange(bs, device=target_predict.device), correct_len]
+    return correct_len, bonus.to(torch.int64)
+
+
+def compute_dflash_sampling_correct_drafts_and_bonus(
+    *,
+    candidates: torch.Tensor,
+    next_token_logits: torch.Tensor,
+    sampling_info: Any,
+    max_top_k: Optional[int] = None,
+    uniform_top_k_value: Optional[int] = None,
+    threshold_single: Optional[float] = None,
+    threshold_acc: Optional[float] = None,
+    uniform_samples: Optional[torch.Tensor] = None,
+    uniform_samples_for_final_sampling: Optional[torch.Tensor] = None,
+    use_sparse_topk: bool = True,
+    verify_widths: Optional[torch.Tensor] = None,
+) -> Tuple[torch.Tensor, torch.Tensor]:
+    """Compute DFlash accept lengths and bonus tokens for non-greedy sampling.
+
+    This is a chain-specialized variant of speculative target-only verification:
+      - DFlash proposals are linear (topk == 1), so each verify level has at most one candidate.
+      - When a candidate is rejected at a level, the final token is sampled from
+        `relu(q - p)` where `p` has only the rejected candidate mass.
+
+    ``verify_widths`` (formhp-adaptk-1028, FORMHP-ADAPTIVE-K): int [bs], seat s verifies only its first w_s positions -- the chain
+    ends at node w_s - 1 (its next-token link is cut), so the kernel accepts at most w_s - 1 drafts and samples the final token from
+    node w_s - 1's target distribution: exactly the chain verification of a block of w_s. None = the full block.
+    """
+    if not _DFLASH_SAMPLING_VERIFY_AVAILABLE:
+        raise RuntimeError(
+            "DFLASH non-greedy verification is unavailable on this build/device."
+        )
+    if candidates.ndim != 2:
+        raise ValueError(f"candidates must be 2D, got shape={tuple(candidates.shape)}")
+    if next_token_logits.ndim != 2:
+        raise ValueError(
+            "next_token_logits must be 2D, "
+            f"got shape={tuple(next_token_logits.shape)}."
+        )
+
+    bs, draft_token_num = candidates.shape
+    if bs <= 0:
+        raise ValueError(f"batch size must be positive, got {bs}.")
+    if draft_token_num <= 0:
+        raise ValueError(f"draft_token_num must be positive, got {draft_token_num}.")
+    if next_token_logits.shape[0] != bs * draft_token_num:
+        raise ValueError(
+            "next_token_logits row count mismatch. "
+            f"Expected {bs * draft_token_num}, got {next_token_logits.shape[0]}."
+        )
+    if candidates.device != next_token_logits.device:
+        raise ValueError(
+            "candidates and next_token_logits must be on the same device, "
+            f"got {candidates.device} and {next_token_logits.device}."
+        )
+
+    if threshold_single is None:
+        from flliper.srt.runtime_context import get_server_args
+
+        threshold_single = get_server_args().speculative_accept_threshold_single
+    if threshold_acc is None:
+        from flliper.srt.runtime_context import get_server_args
+
+        threshold_acc = get_server_args().speculative_accept_threshold_acc
+    threshold_single = float(threshold_single)
+    threshold_acc = max(float(threshold_acc), 1e-9)
+
+    device = next_token_logits.device
+
+    # formhp-cxxloop-1029 (FORMHP-ROUND-RNG): under Form B both blocks from one fill of the device counter word
+    from flliper.srt.speculative import formhp_round_rng as _rrng
+
+    _rng = (
+        _rrng.for_device(device)
+        if uniform_samples is None and uniform_samples_for_final_sampling is None
+        else None
+    )
+    if _rng is not None:
+        uniform_samples, uniform_samples_for_final_sampling = _rrng.split_accept_final(_rng, bs, draft_token_num)
+    if uniform_samples is None:
+        uniform_samples = torch.rand(
+            (bs, draft_token_num), dtype=torch.float32, device=device
+        )
+    else:
+        if uniform_samples.shape != (bs, draft_token_num):
+            raise ValueError(
+                "uniform_samples shape mismatch. "
+                f"Expected {(bs, draft_token_num)}, got {tuple(uniform_samples.shape)}."
+            )
+        uniform_samples = uniform_samples.to(device=device, dtype=torch.float32)
+
+    if uniform_samples_for_final_sampling is None:
+        uniform_samples_for_final_sampling = torch.rand(
+            (bs,), dtype=torch.float32, device=device
+        )
+    else:
+        if uniform_samples_for_final_sampling.shape != (bs,):
+            raise ValueError(
+                "uniform_samples_for_final_sampling shape mismatch. "
+                f"Expected {(bs,)}, got {tuple(uniform_samples_for_final_sampling.shape)}."
+            )
+        uniform_samples_for_final_sampling = uniform_samples_for_final_sampling.to(
+            device=device,
+            dtype=torch.float32,
+        )
+
+    from flliper.srt.speculative import formhp_sampler_parity as _sp
+
+    _sp.ensure_selftest(device)  # formhp-samplerparity-1029: once per process, eager
+    target_probs = build_dflash_verify_target_probs(
+        next_token_logits=next_token_logits,
+        sampling_info=sampling_info,
+        draft_token_num=draft_token_num,
+        bs=bs,
+        max_top_k=max_top_k,
+        uniform_top_k_value=uniform_top_k_value,
+        use_sparse_topk=use_sparse_topk,
+    )
+    draft_probs = torch.zeros_like(target_probs)
+
+    (
+        retrieve_index,
+        retrieve_next_token,
+        retrieve_next_sibling,
+        predicts,
+        accept_index,
+        accept_token_num,
+    ) = _get_or_create_chain_verify_buffers(
+        bs=bs,
+        draft_token_num=draft_token_num,
+        device=device,
+    )
+    candidates_i64 = (
+        candidates if candidates.dtype == torch.int64 else candidates.to(torch.int64)
+    )
+    if verify_widths is not None:
+        retrieve_next_token = truncate_chain_next_token(
+            retrieve_next_token, verify_widths
+        )
+    tree_speculative_sampling_target_only(
+        predicts=predicts,
+        accept_index=accept_index,
+        accept_token_num=accept_token_num,
+        candidates=candidates_i64,
+        retrive_index=retrieve_index,
+        retrive_next_token=retrieve_next_token,
+        retrive_next_sibling=retrieve_next_sibling,
+        uniform_samples=uniform_samples,
+        uniform_samples_for_final_sampling=uniform_samples_for_final_sampling,
+        target_probs=target_probs,
+        draft_probs=draft_probs,
+        threshold_single=threshold_single,
+        threshold_acc=threshold_acc,
+        deterministic=True,
+    )
+
+    correct_len = accept_token_num
+    row_ids = torch.arange(bs, dtype=torch.long, device=device)
+    accept_pos = accept_index[row_ids, correct_len.to(torch.long)].to(torch.long)
+    bonus = predicts[accept_pos].to(torch.int64)
+    return correct_len, bonus
+
+
+def truncate_chain_next_token(
+    retrieve_next_token: torch.Tensor, verify_widths: torch.Tensor
+) -> torch.Tensor:
+    """A new [bs, n] next-token table whose chain ends at node ``w_s - 1`` per row (formhp-adaptk-1028)."""
+    n = int(retrieve_next_token.shape[1])
+    pos = torch.arange(n, device=retrieve_next_token.device).view(1, n)
+    last = verify_widths.to(device=retrieve_next_token.device, dtype=torch.int64).view(-1, 1) - 1
+    return torch.where(
+        pos >= last, torch.full_like(retrieve_next_token, -1), retrieve_next_token
+    )
+
+
+def build_dflash_verify_target_probs(
+    *,
+    next_token_logits: torch.Tensor,
+    sampling_info: Any,
+    draft_token_num: int,
+    bs: int,
+    max_top_k: Optional[int] = None,
+    uniform_top_k_value: Optional[int] = None,
+    use_sparse_topk: bool = True,
+) -> torch.Tensor:
+    device = next_token_logits.device
+    need_top_k = bool(getattr(sampling_info, "need_top_k_sampling", False))
+    need_top_p = bool(getattr(sampling_info, "need_top_p_sampling", False))
+    # formhp-samplerparity-1029 (FORMHP-SAMPLER-PARITY): the normal sampler's distribution (min_p, joint top-k/top-p)
+    need_min_p = bool(getattr(sampling_info, "need_min_p_sampling", False))
+    from flliper.srt.speculative import formhp_sampler_parity as _sp
+
+    if _sp.switch_on() and (need_min_p or (need_top_k and need_top_p)):
+        return _build_parity_target_probs(
+            next_token_logits=next_token_logits,
+            sampling_info=sampling_info,
+            draft_token_num=draft_token_num,
+            bs=bs,
+            max_top_k=max_top_k,
+            uniform_top_k_value=uniform_top_k_value,
+            use_sparse_topk=use_sparse_topk,
+            need_top_k=need_top_k,
+            need_top_p=need_top_p,
+            need_min_p=need_min_p,
+        )
+    expanded_temperature = torch.repeat_interleave(
+        sampling_info.temperatures, draft_token_num, dim=0
+    )
+    scaled_logits = next_token_logits / expanded_temperature
+    sparse_topk_applied = False
+
+    if use_sparse_topk and need_top_k:
+        repeated_top_ks = torch.repeat_interleave(
+            sampling_info.top_ks, draft_token_num, dim=0
+        ).to(dtype=torch.int64)
+        vocab_size = int(scaled_logits.shape[-1])
+        repeated_top_ks.clamp_(min=1, max=vocab_size)
+        if max_top_k is None:
+            max_top_k = int(repeated_top_ks.max().item())
+        else:
+            max_top_k = int(max_top_k)
+        if max_top_k < 1:
+            max_top_k = 1
+        elif max_top_k > vocab_size:
+            max_top_k = vocab_size
+
+        # Sparse exact path for top-k/top-p (top-k-first semantics), then scatter to dense.
+        if 0 < max_top_k < vocab_size:
+            topk_logits, topk_indices = torch.topk(scaled_logits, k=max_top_k, dim=-1)
+            if uniform_top_k_value is None or int(uniform_top_k_value) != max_top_k:
+                ranks = torch.arange(max_top_k, device=device, dtype=torch.int64)[
+                    None, :
+                ]
+                valid = ranks < repeated_top_ks.unsqueeze(1)
+                topk_logits = topk_logits.masked_fill(~valid, float("-inf"))
+
+            topk_probs = F.softmax(topk_logits, dim=-1)
+            if need_top_p:
+                repeated_top_ps = torch.repeat_interleave(
+                    sampling_info.top_ps, draft_token_num, dim=0
+                )
+                topk_probs = top_p_renorm_prob(topk_probs, repeated_top_ps)
+
+            target_probs = torch.zeros_like(scaled_logits, dtype=topk_probs.dtype)
+            target_probs.scatter_(1, topk_indices, topk_probs)
+            sparse_topk_applied = True
+
+    if not sparse_topk_applied:
+        target_probs = F.softmax(scaled_logits, dim=-1)
+        if (need_top_k and top_k_renorm_prob is None) or (need_top_p and top_p_renorm_prob is None):
+            # formhp-samplerparity-1029: no sgl-kernel renorm (CPU / unit tests): the same top-k then top-p by torch (a CUDA
+            # build never reaches this: the kernels import with the sampler)
+            from flliper.srt.speculative import formhp_sampler_parity as _sp
+
+            target_probs = _sp.filter_dense(
+                target_probs,
+                top_ks=torch.repeat_interleave(sampling_info.top_ks, draft_token_num, dim=0) if need_top_k else None,
+                top_ps=torch.repeat_interleave(sampling_info.top_ps, draft_token_num, dim=0) if need_top_p else None,
+                min_ps=None, need_k=need_top_k, need_p=need_top_p, need_min_p=False, mode=_sp.MODE_TOPK_FIRST_MINP,
+            ).to(target_probs.dtype)
+        else:
+            if need_top_k:
+                target_probs = top_k_renorm_reproducible(   # warm 4: the kernel's kept set, torch's values (the kernel's are not bit-reproducible)
+                    target_probs,
+                    torch.repeat_interleave(sampling_info.top_ks, draft_token_num, dim=0),
+                )
+            if need_top_p:
+                target_probs = top_p_renorm_prob(
+                    target_probs,
+                    torch.repeat_interleave(sampling_info.top_ps, draft_token_num, dim=0),
+                )
+    return target_probs.view(bs, draft_token_num, -1).contiguous()
+
+
+def _build_parity_target_probs(
+    *,
+    next_token_logits: torch.Tensor,
+    sampling_info: Any,
+    draft_token_num: int,
+    bs: int,
+    max_top_k: Optional[int],
+    uniform_top_k_value: Optional[int],
+    use_sparse_topk: bool,
+    need_top_k: bool,
+    need_top_p: bool,
+    need_min_p: bool,
+) -> torch.Tensor:
+    """formhp-samplerparity-1029: the verify target of a batch whose normal-sampler distribution is neither plain softmax /
+    top-k-only / top-p-only (those are identical in every filter order and keep the original construction below): top-k AND
+    top-p together (joint order) and/or min_p. See ``formhp_sampler_parity``."""
+    from flliper.srt.speculative import formhp_sampler_parity as _sp
+
+    device = next_token_logits.device
+    mode = _sp.filter_mode(need_min_p)
+    expanded_temperature = torch.repeat_interleave(sampling_info.temperatures, draft_token_num, dim=0)
+    scaled_logits = next_token_logits / expanded_temperature
+    vocab_size = int(scaled_logits.shape[-1])
+    rep_ks = rep_ps = rep_mps = None
+    if need_top_k:
+        rep_ks = torch.repeat_interleave(sampling_info.top_ks, draft_token_num, dim=0).to(dtype=torch.int64)
+        rep_ks.clamp_(min=1, max=vocab_size)
+    if need_top_p:
+        rep_ps = torch.repeat_interleave(sampling_info.top_ps, draft_token_num, dim=0)
+    if need_min_p:
+        rep_mps = torch.repeat_interleave(sampling_info.min_ps, draft_token_num, dim=0)
+
+    max_k = vocab_size
+    if use_sparse_topk and need_top_k:
+        max_k = int(rep_ks.max().item()) if max_top_k is None else int(max_top_k)
+        max_k = min(max(max_k, 1), vocab_size)
+
+    if use_sparse_topk and need_top_k and max_k < vocab_size:
+        topk_logits, topk_indices = torch.topk(scaled_logits, k=max_k, dim=-1)  # sorted descending
+        # normalised against the FULL vocabulary: the joint filter reads the original mass (the top-k-first order
+        # renormalises over the kept ranks inside filter_sorted)
+        lse = torch.logsumexp(scaled_logits.float(), dim=-1, keepdim=True)
+        cand = torch.exp(topk_logits.float() - lse)
+        kept = _sp.filter_sorted(
+            cand, top_ks=rep_ks, top_ps=rep_ps, min_ps=rep_mps,
+            need_k=True, need_p=need_top_p, need_min_p=need_min_p, mode=mode,
+        )
+        target_probs = torch.zeros(scaled_logits.shape, dtype=torch.float32, device=device)
+        target_probs.scatter_(1, topk_indices, kept)
+    else:
+        probs = torch.softmax(scaled_logits.float(), dim=-1)
+        if need_top_k and need_top_p:
+            target_probs = _sp.filter_dense(
+                probs, top_ks=rep_ks, top_ps=rep_ps, min_ps=rep_mps,
+                need_k=True, need_p=True, need_min_p=need_min_p, mode=mode,
+            )
+        else:
+            # one of top-k / top-p (or none): the same set in every order; min_p after it
+            if need_top_k and top_k_renorm_prob is not None:
+                target_probs = top_k_renorm_reproducible(
+                    probs, torch.repeat_interleave(sampling_info.top_ks, draft_token_num, dim=0)
+                )  # the normal sampler's own kernel for the kept set, no sort (warm 4: its values are not bit-reproducible, torch normalises)
+            elif need_top_p and top_p_renorm_prob is not None:
+                target_probs = top_p_renorm_prob(probs, rep_ps)
+            elif need_top_k or need_top_p:
+                target_probs = _sp.filter_dense(
+                    probs, top_ks=rep_ks, top_ps=rep_ps, min_ps=None,
+                    need_k=need_top_k, need_p=need_top_p, need_min_p=False, mode=mode,
+                )
+            else:
+                target_probs = probs
+            if need_min_p:
+                target_probs = _sp.min_p_dense(target_probs, rep_mps)
+    return target_probs.view(bs, draft_token_num, -1).contiguous()
+
+
+def validate_dflash_request(
+    req: Req, enable_overlap: bool, spec_algorithm: Any = None
+) -> Optional[str]:
+    # upstream #33459 / #30096: DFLASH serves return_logprob (verify-time
+    # compute_spec_v2_logprobs) and grammar-constrained decoding (verify-time
+    # bitmask over the linear block, dflash_worker_v2). DSpark keeps both
+    # refusals (it has neither path). ``spec_algorithm=None`` is the DFLASH
+    # family default of the pre-port signature.
+    is_dspark = bool(
+        spec_algorithm is not None
+        and getattr(spec_algorithm, "is_dspark", lambda: False)()
+    )
+    if is_dspark and req.return_logprob:
+        return "DSpark speculative decoding does not support return_logprob yet."
+
+    if enable_overlap and req.return_hidden_states:
+        return "DFLASH speculative decoding does not support return_hidden_states yet."
+
+    if is_dspark and (
+        req.sampling_params.json_schema is not None
+        or req.sampling_params.regex is not None
+        or req.sampling_params.ebnf is not None
+        or req.sampling_params.structural_tag is not None
+    ):
+        return (
+            "DSpark speculative decoding does not support "
+            "grammar-constrained decoding yet."
+        )
+
+    say_uncounted_penalty(req)
+    return None
+
+
+def say_uncounted_penalty(req: Req) -> bool:
+    """v100-1224 (FORMHP-PENALTY-RUN): a request that asks for a penalty this drafter's rounds do not count is named, once, when it arrives (-> True). The penalizers are taken out of every
+    forward (SamplingBatchInfo.copy_for_forward) and the verify looks for their sum under a name nobody sets: only the first token behind the prompt is drawn with them."""
+    sp = getattr(req, "sampling_params", None)
+    asked = [
+        (name, value)
+        for name, neutral in (("repetition_penalty", 1.0), ("frequency_penalty", 0.0), ("presence_penalty", 0.0), ("min_new_tokens", 0))
+        if (value := getattr(sp, name, None)) is not None and value != neutral
+    ]
+    if asked and _formhp_penalties.active() is not None:      # the card counts them (FLLIPER_FORMHP_PENALTY=1)
+        return False
+    if asked:
+        logger.info(
+            "FORMHP-PENALTY rid=%s %s: not counted while the answer is written (DFlash2: only the first token behind the prompt is drawn with it); its rounds run in the RUN like any other's",
+            getattr(req, "rid", "?"),
+            " ".join(f"{name}={value:g}" for name, value in asked),
+        )
+    return bool(asked)

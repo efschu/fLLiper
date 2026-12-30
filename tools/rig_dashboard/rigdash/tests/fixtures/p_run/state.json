@@ -1,0 +1,22 @@
+{
+ "boot_id": "nf-boot-20230917T030201Z-0003",
+ "schema": "pdflip.state/1",
+ "kind": "boot",
+ "line": "nf",
+ "tag": "example-nf",
+ "rev": "0123456789",
+ "image": "flliper:example",
+ "profile": "nf-int4-h6",
+ "container": "flliper-example-nf",
+ "cause": null,
+ "serving_since_ts": 1694919941.876,
+ "seq": 26933,
+ "lifecycle": {
+  "prev": "flipping",
+  "since_ts": 1694946331.6,
+  "state": "serving"
+ },
+ "front": {
+  "awake": "D"
+ }
+}

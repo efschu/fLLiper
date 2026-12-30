@@ -1,0 +1,2 @@
+# Tesla V100 cards belong to the second NVIDIA driver, nvidia_v (tools/v100_driver). Set before 80-drivers.rules looks for a module, so that the first driver never takes one
+ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{device}=="0x1db1|0x1db4|0x1db5|0x1db6", ATTR{driver_override}="nvidia_v"

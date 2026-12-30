@@ -1,0 +1,15 @@
+[Unit]
+Description=Proxy for Open WebUI in front of the server (a fixed list of models; holds requests and goes on with them across restarts and changes of the model)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/srv/flliper/htsglang-gpu/.venv/bin/python3 /opt/owui_proxy/owui_proxy.py --host 0.0.0.0 --port 30032 --upstream http://127.0.0.1:30030 --state-file /var/lib/owui_proxy/models.json
+StateDirectory=owui_proxy
+Restart=always
+RestartSec=2
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target

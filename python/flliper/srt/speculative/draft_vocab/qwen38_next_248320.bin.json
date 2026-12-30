@@ -1,0 +1,120 @@
+{
+ "coverage_held_in": 1.0,
+ "coverage_held_out": 0.999542,
+ "file": "qwen38_next_248320.bin",
+ "in_weight": 1.0,
+ "list_sha256": "3b6f41154be3d5d0455b1f7e3e9e69a9544a73d8c449102f7d1af325681a921f",
+ "min_count": 10,
+ "miss_per_1000_generated": 0.458,
+ "n_ids": 105600,
+ "rule": "control ids + pieces of characters + every id without a letter of another script that was counted >= 10 times; filled up to a multiple of 64",
+ "share_of_vocab": 0.4253,
+ "sources": [
+  {
+   "documents": 266509,
+   "field": "text",
+   "licence": "CC BY-SA 3.0 and GFDL",
+   "max_chars": 800000000,
+   "name": "German Wikipedia, 20231101.de, shards 3 and 12 of 20",
+   "revision": "b04c8d1ceb2f",
+   "sha256": {
+    "wikide1.parquet": "7b2dcfa2db420deab41bf5b9068d2caf0ff01222699219f7a72dc7018c3a331e",
+    "wikide2.parquet": "e1990751c658987f0a60b2371cd19abf59cdf490567b5cd6aadb2e433a4c7e0e"
+   },
+   "tokens": 225727063,
+   "url": "https://huggingface.co/datasets/wikimedia/wikipedia"
+  },
+  {
+   "documents": 49969,
+   "licence": "Apache-2.0",
+   "name": "alpaca-gpt4-deutsch: German answers of a language model",
+   "revision": "d708b3249a64",
+   "sha256": {
+    "alpaca_de.json": "b07ced83a5b05c8901065ed59e845f0241289b18585abacf25d92008131702bd"
+   },
+   "tokens": 10739483,
+   "url": "https://huggingface.co/datasets/FreedomIntelligence/alpaca-gpt4-deutsch"
+  },
+  {
+   "documents": 5797,
+   "field": "text",
+   "licence": "Apache-2.0",
+   "name": "OpenAssistant oasst2, German",
+   "revision": "179dd21fc551",
+   "sha256": {
+    "oasst2.parquet": "9638227b41b0a4fb69afa5d5c4b52e3fb6abfd56c9870d81bae32c9981e769b1"
+   },
+   "tokens": 654257,
+   "url": "https://huggingface.co/datasets/OpenAssistant/oasst2",
+   "where": {
+    "lang": "de"
+   }
+  },
+  {
+   "documents": 61278,
+   "field": "text",
+   "licence": "Apache-2.0",
+   "name": "OpenAssistant oasst2, English",
+   "revision": "179dd21fc551",
+   "sha256": {
+    "oasst2.parquet": "9638227b41b0a4fb69afa5d5c4b52e3fb6abfd56c9870d81bae32c9981e769b1"
+   },
+   "tokens": 7878877,
+   "url": "https://huggingface.co/datasets/OpenAssistant/oasst2",
+   "where": {
+    "lang": "en"
+   }
+  },
+  {
+   "documents": 112960,
+   "licence": "Apache-2.0",
+   "name": "glaive-function-calling-v2: tool calls",
+   "revision": "e7f4b6456019",
+   "sha256": {
+    "glaive.json": "e9b5d671812b5ca2fbd7b625a37d5c99a19576c37252cdc806defe256aea6dad"
+   },
+   "tokens": 58969984,
+   "url": "https://huggingface.co/datasets/glaiveai/glaive-function-calling-v2"
+  },
+  {
+   "documents": 75197,
+   "licence": "MIT",
+   "name": "Magicoder-OSS-Instruct-75K: code of language models",
+   "revision": "5f839b1f368a",
+   "sha256": {
+    "magicoder.jsonl": "f988f14d3516a9f958eeea310f63903727c6d3463bc9cb435288b6ca4bb09cf9"
+   },
+   "tokens": 45197433,
+   "url": "https://huggingface.co/datasets/ise-uiuc/Magicoder-OSS-Instruct-75K"
+  },
+  {
+   "documents": 156526,
+   "licence": "Apache-2.0",
+   "name": "CodeFeedback-Filtered-Instruction: questions about code and their answers",
+   "revision": "a08c213a9748",
+   "sha256": {
+    "codefeedback.jsonl": "6dd3f7797cd86a7e437de660ad259c50835812f8e309d893f09de77b2ee80063"
+   },
+   "tokens": 86552937,
+   "url": "https://huggingface.co/datasets/m-a-p/CodeFeedback-Filtered-Instruction"
+  },
+  {
+   "documents": 12912,
+   "licence": "Apache-2.0",
+   "name": "this repository, python/ and test/",
+   "sha256": {},
+   "tokens": 60002956,
+   "url": ""
+  }
+ ],
+ "tokenizer": "byte-level BPE 1.0",
+ "tokenizer_file": "tokenizer.json",
+ "tokenizer_sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3",
+ "tokens_counted": {
+  "held_in": 0,
+  "held_out": 50521230,
+  "train_in": 0,
+  "train_out": 445201760
+ },
+ "vocab": 248320
+}
