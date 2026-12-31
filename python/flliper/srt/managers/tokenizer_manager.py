@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import copy
 import dataclasses
 import json
@@ -38,6 +39,7 @@ from typing import Any, Awaitable, Dict, Iterable, List, Optional, Tuple, Union
 
 import fastapi
 import numpy as np
+import psutil
 import pybase64
 import torch
 import uvloop
@@ -141,6 +143,7 @@ from flliper.srt.utils.cudacore_pyspy_dump_utils import (
     collect_scheduler_processes,
     pyspy_dump_schedulers,
     trigger_cuda_user_coredump,
+    user_coredump_pipes,
 )
 from flliper.srt.utils.hf_transformers_utils import (
     get_processor,
@@ -3554,10 +3557,14 @@ class TokenizerManager(TokenizerControlMixin, TokenizerManagerScoreMixin):
 
         # Dump pyspy and cuda coredump
         if should_dump_diagnostics:
-            logger.info(
-                "Sleeping 5 seconds before crash diagnostics to let GPU activity settle."
-            )
-            time.sleep(5)
+            # FORMHP-CRASH-END: nothing is served any more, and every client hangs until this is over. Only a card's core dump is worth waiting for, in front of it until the card has settled and behind it until it is
+            # written, and only where a process has the pipe it is asked for by. (Nobody had one, and a server whose main card had run out of memory stood for another 71 s.)
+            pipes = user_coredump_pipes() if should_dump_cuda_coredump else []
+            if pipes:
+                logger.info(
+                    "Sleeping 5 seconds before crash diagnostics to let GPU activity settle."
+                )
+                time.sleep(5)
             # A rank may still be writing its GPU exception dump; the
             # kill_process_tree after this function must not cut it.
             try:
@@ -3574,7 +3581,7 @@ class TokenizerManager(TokenizerControlMixin, TokenizerManagerScoreMixin):
                 if should_dump_pyspy:
                     pyspy_dump_schedulers(scheduler_only=True)
 
-                if should_dump_cuda_coredump:
+                if pipes:
                     trigger_cuda_user_coredump(scheduler_only=True)
                     cuda_coredump_wait_secs = (
                         envs.FLLIPER_CUDA_COREDUMP_BEFORE_CRASH_WAIT_SECS.get()
@@ -4192,6 +4199,47 @@ def _determine_tensor_transport_mode(server_args: ServerArgs) -> TensorTransport
         return "cuda_ipc"
 
 
+#: FORMHP-CRASH-END: s after the word that a process of the server has failed at which all of them are killed, whatever still hangs in front of that (the event loop, a py-spy, a file system). What a dump somebody has
+#: asked for may take comes on top (:func:`crash_dump_s`)
+CRASH_END_S = 20.0
+
+
+def crash_dump_s(tokenizer_manager: Any) -> float:
+    from flliper.srt.debug_utils import cuda_coredump
+
+    more = 60.0 if cuda_coredump.is_enabled() else 0.0  # (a rank may still write the dump of its own exception: wait_for_exception_dumps)
+    if getattr(tokenizer_manager, "crash_dump_folder", None):
+        more += 60.0
+    if envs.FLLIPER_CUDA_COREDUMP_BEFORE_CRASH.get() and user_coredump_pipes():
+        more += 5.0 + max(0.0, envs.FLLIPER_CUDA_COREDUMP_BEFORE_CRASH_WAIT_SECS.get())
+    return more
+
+
+class CrashEnd:
+    """All processes of this server are gone at ``at``, also when the thread that ends them hangs: one of its own sees to it, unless they are ``over`` with it."""
+
+    def __init__(self, seconds: float):
+        self.at, self.over = time.monotonic() + seconds, threading.Event()
+        try:
+            threading.Thread(target=self._watches, name="crash-end", daemon=True).start()
+        except RuntimeError:  # (no thread can be had any more: the end comes the usual way)
+            logger.error("FORMHP-CRASH-END: nobody watches the end", exc_info=True)
+
+    def _watches(self) -> None:
+        while (left := self.at - time.monotonic()) > 0:
+            if self.over.wait(left):
+                return
+        # (Not by kill_process_tree, which says first what it does: a log nobody reads any more holds whoever writes to it. And the process that is number 1 of a container does not die of its own SIGKILL.)
+        try:
+            for child in psutil.Process().children(recursive=True):
+                with contextlib.suppress(psutil.Error):
+                    child.kill()
+            says = threading.Thread(target=logger.error, args=("FORMHP-CRASH-END the server has failed and has not ended in time: all of its processes are killed now",), daemon=True)
+            says.start(), says.join(1.0)
+        finally:
+            os._exit(1)
+
+
 class SignalHandler:
     def __init__(self, tokenizer_manager: TokenizerManager):
         self.tokenizer_manager = tokenizer_manager
@@ -4203,6 +4251,10 @@ class SignalHandler:
         self.tokenizer_manager.gracefully_exit = True
 
     def running_phase_sigquit_handler(self, signum=None, frame=None):
+        # FORMHP-CRASH-END: before anything that may hang, and once, however many ranks say that they have failed
+        end = getattr(self.tokenizer_manager, "_crash_end", None)
+        if end is None:
+            end = self.tokenizer_manager._crash_end = CrashEnd(CRASH_END_S)
         logger.error(
             f"SIGQUIT received. {signum=}, {frame=}. It usually means one child failed."
         )
@@ -4225,8 +4277,16 @@ class SignalHandler:
             self.tokenizer_manager._subprocess_watchdog.stop()
 
         def _end():
-            self.tokenizer_manager.dump_requests_before_crash()
+            try:
+                end.at += crash_dump_s(self.tokenizer_manager)
+            except Exception:  # noqa: BLE001 - nobody can say how long: no longer than without a dump
+                logger.error("FORMHP-CRASH-END: how long the dumps may take is not known", exc_info=True)
+            try:
+                self.tokenizer_manager.dump_requests_before_crash()
+            except Exception:  # noqa: BLE001 - what is only looked at may not stop the kill
+                logger.error("FORMHP-CRASH-END: the diagnostics failed", exc_info=True)
             kill_process_tree(os.getpid())
+            end.over.set()  # (a test comes here, no server does)
 
         # nemochonk-1222: every open request hears why, before the diagnostics (they block this loop) and the kill
         from flliper.srt import formhp_named_end

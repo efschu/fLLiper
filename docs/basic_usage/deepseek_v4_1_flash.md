@@ -136,7 +136,6 @@ The script finds the cards, how fast their slots are, the memory, the disk and t
 - **A long prompt of a request that asks for log probabilities** is read in ordinary passes, at some 2,200 tokens a second. The answers are the same.
 - **Conversations outlive a restart.** They are kept in host memory and from there on the disk. Whoever comes back to one that has left host memory gets it from there; what the disk has let go of is read once from its beginning.
 - **A long prompt with a new image** is read in wide pieces on the RTX 5090: 171,000 tokens took 33 seconds to the first token.
-- **In front of a tool call** the answer ends with three line breaks that do not belong there.
 
 ## Good to know
 

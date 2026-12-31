@@ -253,7 +253,11 @@ class DeepSeekV32Detector(BaseFormatDetector):
                 and not potentially_dsml
                 and not ends_with_prefix
             ):
-                self._buffer = ""
+                # The blank line in front of a block of calls belongs to the block, as in ``detect_and_parse``.
+                # Whether it is one is not known before the next chunk: given away as text it came back with the
+                # client's message, the chat template wrote its own beside it, and no cache knew the calls again.
+                at = len(current_text) - self._begins_a_block(current_text)
+                self._buffer, current_text = current_text[at:], current_text[:at]
                 for e_token in [self.eot_token, self.invoke_end_token]:
                     if e_token in current_text:
                         current_text = current_text.replace(e_token, "")
@@ -409,6 +413,14 @@ class DeepSeekV32Detector(BaseFormatDetector):
         if end is not None:
             written += "}" if call.begun else "{}"
         return written
+
+    def _begins_a_block(self, text: str) -> int:
+        """How many characters at the end of ``text`` may be the beginning of "blank line, block of calls"."""
+        lead = "\n\n" + self.bot_token
+        for n in range(min(len(text), len(lead) - 1), 0, -1):
+            if lead.startswith(text[-n:]):
+                return n
+        return 0
 
     def _before(self, token: str, text: str, start: int) -> int:
         """Where the end tag ``token`` may have begun at the end of ``text``, else the end of it."""

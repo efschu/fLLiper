@@ -902,6 +902,8 @@ def patch_mistral_common_tokenizer(tokenizer):
 
     tokenizer.apply_chat_template = _safe_apply_chat_template
     tokenizer._chat_template_tokenizes = True      # serving_chat: take the ids, there is no rendered text to encode
+    # .. and a turn's ``reasoning_content`` becomes [THINK] .. [/THINK] as the tokens they are, where this tokenizer has them (serving_chat.supports_native_reasoning_history)
+    tokenizer._encodes_reasoning_content = {"[THINK]", "[/THINK]"} <= set(_special_piece_ids(tokenizer))
     # nemochonk-1219 (f1): structured output. (a) the grammar backend's hook for a tokenizer xgrammar cannot read itself
     # (constrained/xgrammar_backend.py: ``init_xgrammar``, the hook the tiktoken tokenizer uses); (b) whether THIS model's
     # tokenizer writes a response format into [MODEL_SETTINGS] (tekken.json ``model_settings_builder.json_schema``) -- then

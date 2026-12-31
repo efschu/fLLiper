@@ -2240,12 +2240,17 @@ class OpenAIServingChat(OpenAIServingBase):
         is also yes when the loaded template renders ``reasoning_content``
         itself (:func:`chat_encoding.template_owns_reasoning_history`), so
         ``/v1/messages`` hands the template the same messages as an equivalent
-        ``/v1/chat/completions`` request would.
+        ``/v1/chat/completions`` request would. And when the tokenizer encodes the
+        chat request itself and knows a thought (mistral_common): it has no template
+        to read that from, and a marker inside content is plain characters to it --
+        the model read "[THINK]" as text, and no cache knew the answer again.
         """
         spec = self.chat_encoding_spec
         if chat_encoding.spec_owns_reasoning_history(spec):
             return True
         tokenizer = getattr(self.tokenizer_manager, "tokenizer", None)
+        if getattr(tokenizer, "_encodes_reasoning_content", False) is True:
+            return True
         return chat_encoding.template_owns_reasoning_history(
             getattr(tokenizer, "chat_template", None)
         )

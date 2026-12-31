@@ -21,6 +21,7 @@ import platform
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from errno import ENXIO
 from pathlib import Path
@@ -29,6 +30,11 @@ from typing import List, Optional
 import psutil
 
 logger = logging.getLogger(__name__)
+
+#: seconds one attempt at a py-spy dump may take. A process that hangs in the
+#: driver may never let itself be looked at, and whoever asks for the dumps
+#: ends the server behind them.
+PYSPY_S = 4.0
 
 
 def resolve_pyspy_binary() -> Optional[str]:
@@ -125,22 +131,54 @@ def pyspy_dump_schedulers(scheduler_only=False):
         )
         return
 
-    for pid in pids:
-        for attempt, native_flag in enumerate([["--native"], []]):
-            argv = [pyspy, "dump", *native_flag, "--pid", str(pid)]
-            try:
-                result = subprocess.run(
-                    argv, capture_output=True, text=True, check=True
-                )
-                logger.error(
-                    f"Pyspy dump for PID {pid} ({' '.join(argv)}):\n{result.stdout}"
-                )
-                break
-            except (subprocess.CalledProcessError, OSError) as e:
-                stderr = getattr(e, "stderr", None) or str(e)
-                logger.error(f"Pyspy failed ({' '.join(argv)}). Error: {stderr}")
-                if attempt == 1:
-                    logger.error(f"All pyspy dump attempts failed for PID {pid}.")
+    # All at once, each on its own: a process that does not let itself be looked
+    # at takes nothing from the others.
+    dumps = [
+        threading.Thread(target=_pyspy_dump, args=(pyspy, pid), daemon=True)
+        for pid in pids
+    ]
+    until = time.monotonic() + 2 * PYSPY_S + 1.0
+    for dump in dumps:
+        dump.start()
+    for dump in dumps:
+        dump.join(max(0.0, until - time.monotonic()))
+
+
+def _pyspy_dump(pyspy: str, pid: int) -> None:
+    """One process: with the stacks of its C code, else (they take longer, and
+    more of the process has to answer) without."""
+    for native_flag in (["--native"], []):
+        argv = [pyspy, "dump", *native_flag, "--pid", str(pid)]
+        try:
+            result = subprocess.run(
+                argv, capture_output=True, text=True, check=True, timeout=PYSPY_S
+            )
+            logger.error(
+                f"Pyspy dump for PID {pid} ({' '.join(argv)}):\n{result.stdout}"
+            )
+            return
+        except subprocess.TimeoutExpired:
+            logger.error(f"Pyspy has said nothing for {PYSPY_S:.1f} s ({' '.join(argv)}).")
+        except (subprocess.CalledProcessError, OSError) as e:
+            stderr = getattr(e, "stderr", None) or str(e)
+            logger.error(f"Pyspy failed ({' '.join(argv)}). Error: {stderr}")
+    logger.error(f"All pyspy dump attempts failed for PID {pid}.")
+
+
+def user_coredump_pipes() -> List[Path]:
+    """The pipes by which a CUDA core dump can be asked for, of the scheduler
+    processes that have one. None: their driver was not told to make it
+    (CUDA_ENABLE_USER_TRIGGERED_COREDUMP=1 before CUDA starts), and nobody has to
+    wait for a dump."""
+    pipes = []
+    for proc in collect_scheduler_processes():
+        path = _resolve_cuda_coredump_pipe_path(proc)
+        try:
+            if path.is_fifo():
+                pipes.append(path)
+        except OSError as e:  # (not ours to look at: not ours to ask by either)
+            logger.error(f"No CUDA core dump of PID {proc.pid}: {path}: {e}")
+    return pipes
 
 
 def trigger_cuda_user_coredump(scheduler_only=False):
